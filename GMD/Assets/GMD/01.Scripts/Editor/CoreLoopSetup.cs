@@ -138,6 +138,7 @@ public static class CoreLoopSetup
         AddSprite(block, squareSprite, OutlineColor, 0);
         AddSprite(Child(block, "Fill", Vector3.zero, Vector3.one * 0.86f), squareSprite, ObstacleColor, 1);
         block.AddComponent<BoxCollider2D>().size = Vector2.one;
+        AddOneWayEffector(block);
         blockPrefab = SavePrefab(block, $"{ObjectPrefabDir}/Block.prefab");
 
         // Spike: 그림보다 작은 판정 (억울한 죽음 줄이기)
@@ -285,6 +286,7 @@ public static class CoreLoopSetup
             ground.transform.SetParent(root, false);
             ground.transform.localPosition = new Vector3(left + width / 2f, -depth / 2f, 0f);
             ground.AddComponent<BoxCollider2D>().size = new Vector2(width, depth);
+            AddOneWayEffector(ground);
             AddSprite(Child(ground, "Visual", Vector3.zero, new Vector3(width, depth, 1f)), squareSprite, GroundColor, -10);
             AddSprite(Child(ground, "TopLine", new Vector3(0f, depth / 2f - 0.03f, 0f), new Vector3(width, 0.06f, 1f)), squareSprite, OutlineColor, -9);
             ground.transform.SetAsFirstSibling();
@@ -498,6 +500,25 @@ public static class CoreLoopSetup
         string parent = Path.GetDirectoryName(path).Replace('\\', '/');
         EnsureFolder(parent);
         AssetDatabase.CreateFolder(parent, Path.GetFileName(path));
+    }
+
+    /// <summary>
+    /// Solid를 위에서만 막는 단방향 발판으로 만듭니다.
+    /// 옆면/아래로 부딪힌 플레이어는 막히지 않고 파고들어 BlockHitbox 판정으로 사망합니다.
+    /// </summary>
+    public static void AddOneWayEffector(GameObject go)
+    {
+        var col = go.GetComponent<BoxCollider2D>();
+        col.usedByEffector = true;
+        var effector = go.GetComponent<PlatformEffector2D>();
+        if (effector == null) effector = go.AddComponent<PlatformEffector2D>();
+        effector.useColliderMask = false;
+        effector.useOneWay = true;
+        effector.useOneWayGrouping = true; // 이어 붙은 블록을 한 덩어리로 취급
+        effector.surfaceArc = 160f;        // 정확히 옆(수평)에서 오는 접촉은 제외
+        effector.rotationalOffset = 0f;
+        effector.useSideFriction = false;
+        effector.useSideBounce = false;
     }
 
     static GameObject SavePrefab(GameObject go, string path)

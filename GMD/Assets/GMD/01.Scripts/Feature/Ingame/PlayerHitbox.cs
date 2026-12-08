@@ -5,7 +5,9 @@ using UnityEngine;
 /// GD식 이중 히트박스.
 /// - SpikeHitbox(큰 판정)가 Hazard에 겹치면 사망
 /// - BlockHitbox(작은 안쪽 판정)가 Solid에 겹치면 사망
-/// - 블록 옆면/천장 충돌(PlayerMovement.Crashed), 낙사도 사망
+///   Solid는 위에서만 막히는 단방향 발판(PlatformEffector2D)이라, 블록 옆면이나 아래로
+///   부딪히면 플레이어가 블록 안으로 파고들고 이 BlockHitbox가 겹쳐서 사망합니다.
+/// - 낙사도 사망
 /// 트리거 콜백 대신 매 물리 프레임 OverlapBox로 직접 검사합니다.
 /// </summary>
 public class PlayerHitbox : MonoBehaviour
@@ -30,7 +32,6 @@ public class PlayerHitbox : MonoBehaviour
         bool dead =
             Overlaps(spikeHitbox, hazardMask) ||
             Overlaps(blockHitbox, solidMask) ||
-            player.Crashed ||
             player.transform.position.y < killY;
 
         if (dead)

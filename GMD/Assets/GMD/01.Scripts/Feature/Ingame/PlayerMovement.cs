@@ -33,8 +33,6 @@ public class PlayerMovement : MonoBehaviour
     public float landSnapSpeed = 1080f;
 
     public bool IsGrounded { get; private set; }
-    /// <summary>Solid의 옆면이나 천장에 부딪혔는지. PlayerHitbox가 읽어서 사망 처리합니다.</summary>
-    public bool Crashed { get; private set; }
     public bool ControlEnabled { get; private set; }
 
     Rigidbody2D rb;
@@ -42,7 +40,6 @@ public class PlayerMovement : MonoBehaviour
     float jumpVelocity;
     bool jumpHeld;
     bool pressStartedOverUI;
-    readonly ContactPoint2D[] contacts = new ContactPoint2D[8];
 
     void Awake()
     {
@@ -117,26 +114,9 @@ public class PlayerMovement : MonoBehaviour
         return Physics2D.OverlapBox(center, groundCheckSize, 0f, solidMask) != null;
     }
 
-    void OnCollisionEnter2D(Collision2D collision) => CheckCrash(collision);
-    void OnCollisionStay2D(Collision2D collision) => CheckCrash(collision);
-
-    void CheckCrash(Collision2D collision)
-    {
-        if (!ControlEnabled) return;
-        if ((solidMask.value & (1 << collision.gameObject.layer)) == 0) return;
-
-        int count = collision.GetContacts(contacts);
-        for (int i = 0; i < count; i++)
-        {
-            Vector2 n = contacts[i].normal;
-            // 진행 방향 앞의 벽(normal이 왼쪽) 또는 천장(normal이 아래)
-            if (n.x < -0.7f || n.y < -0.7f)
-            {
-                Crashed = true;
-                return;
-            }
-        }
-    }
+    // 블록 옆면/아래 충돌은 여기서 판정하지 않습니다.
+    // Solid는 PlatformEffector2D(단방향)라 위에서만 막고, 옆/아래로 파고들면
+    // PlayerHitbox의 BlockHitbox가 겹쳐서 사망 처리합니다.
 
     void UpdateSpriteRotation()
     {
@@ -162,7 +142,6 @@ public class PlayerMovement : MonoBehaviour
         rb.position = position;
         transform.position = position;
         rb.linearVelocity = Vector2.zero;
-        Crashed = false;
         IsGrounded = false;
         jumpHeld = false;
         // 리셋 순간 이미 누르고 있던 입력은 무시하지 않음 (GD처럼 누른 채로 시작 가능)
