@@ -18,7 +18,7 @@ EditorBuildSettings:
     path: Assets/GMD/00.Scenes/03.InGame.unity
     guid: 0c96b574ee3a8eb47919240c772400a2
   - enabled: 1
-    path: Assets/GMD/00.Scenes/04.Editor.unity
+    path: Assets/GMD/00.Scenes/05.Editor.unity
     guid: 3ff7175e713f48348ba75d08be0491d3
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 2bcd2660ca9b64942af0de543d8d7100, type: 3}

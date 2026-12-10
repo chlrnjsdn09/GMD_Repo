@@ -22,6 +22,10 @@
 *.unityproj
 *.sln
 *.suo
+
+# Visual Studio cache
+.vs/
+
 GMD/Library
 GMD/Logs
 GMD/UserSettings
