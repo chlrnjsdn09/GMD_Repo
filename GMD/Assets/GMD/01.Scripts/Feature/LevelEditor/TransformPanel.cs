@@ -1,0 +1,106 @@
+using System;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// 이동 섹션: 이동 간격(5/1/0.5/0.25칸), 방향 버튼(누르고 있으면 반복), 회전 간격(90/45/15°)과 회전 버튼,
+/// 0°로, 칸에 맞추기, 위치/각도 표시. 선택이 없으면 버튼을 끄고 안내를 띄웁니다.
+/// </summary>
+public class TransformPanel : MonoBehaviour
+{
+    public EditorController editor;
+
+    [Tooltip("EditorController.MoveStepOptions 순서 (5, 1, 0.5, 0.25칸)")]
+    public Button[] moveStepButtons = new Button[4];
+    public HoldButton upButton, downButton, leftButton, rightButton;
+
+    [Tooltip("EditorController.RotateStepOptions 순서 (90, 45, 15°)")]
+    public Button[] rotateStepButtons = new Button[3];
+    public Button rotateLeftButton;   // 반시계
+    public Button rotateRightButton;  // 시계
+    public Button resetRotationButton;
+    public Button snapButton;
+
+    public TMP_Text infoText;
+    [Tooltip("선택이 있을 때만 누를 수 있는 버튼 묶음")]
+    public CanvasGroup controls;
+
+    void Awake()
+    {
+        for (int i = 0; i < moveStepButtons.Length; i++)
+        {
+            int units = EditorController.MoveStepOptions[i];
+            if (moveStepButtons[i]) moveStepButtons[i].onClick.AddListener(() => { editor.MoveStepUnits = units; Refresh(); });
+        }
+        for (int i = 0; i < rotateStepButtons.Length; i++)
+        {
+            int degrees = EditorController.RotateStepOptions[i];
+            if (rotateStepButtons[i]) rotateStepButtons[i].onClick.AddListener(() => { editor.RotateStep = degrees; Refresh(); });
+        }
+
+        BindHold(upButton, 0, 1);
+        BindHold(downButton, 0, -1);
+        BindHold(leftButton, -1, 0);
+        BindHold(rightButton, 1, 0);
+
+        if (rotateLeftButton) rotateLeftButton.onClick.AddListener(() => editor.EditOnce(() => editor.RotateSelectedBy(editor.RotateStep)));
+        if (rotateRightButton) rotateRightButton.onClick.AddListener(() => editor.EditOnce(() => editor.RotateSelectedBy(-editor.RotateStep)));
+        if (resetRotationButton) resetRotationButton.onClick.AddListener(editor.ResetRotation);
+        if (snapButton) snapButton.onClick.AddListener(editor.SnapSelected);
+    }
+
+    void BindHold(HoldButton button, int dx, int dy)
+    {
+        if (button == null) return;
+        button.Pressed += editor.BeginTransformEdit;
+        button.Repeated += () => editor.MoveSelectedBy(dx * editor.MoveStepUnits, dy * editor.MoveStepUnits);
+        button.Released += editor.EndTransformEdit;
+    }
+
+    void OnEnable()
+    {
+        editor.selection.Changed += Refresh;
+        editor.LevelChanged += Refresh;
+        Refresh();
+    }
+
+    void OnDisable()
+    {
+        if (editor == null) return;
+        editor.selection.Changed -= Refresh;
+        editor.LevelChanged -= Refresh;
+    }
+
+    void Refresh()
+    {
+        var selected = editor.selection.Selected;
+        bool has = selected != null;
+
+        for (int i = 0; i < moveStepButtons.Length; i++)
+            EditorUIStyle.SetHighlighted(moveStepButtons[i], EditorController.MoveStepOptions[i] == editor.MoveStepUnits);
+        for (int i = 0; i < rotateStepButtons.Length; i++)
+            EditorUIStyle.SetHighlighted(rotateStepButtons[i], EditorController.RotateStepOptions[i] == editor.RotateStep);
+
+        if (controls)
+        {
+            controls.interactable = has;
+            controls.alpha = has ? 1f : 0.45f;
+        }
+        bool canRotate = has && editor.CanRotateSelected;
+        foreach (var b in new[] { rotateLeftButton, rotateRightButton, resetRotationButton })
+            if (b) b.interactable = canRotate;
+
+        if (infoText)
+        {
+            if (!has) infoText.text = "Select an object";
+            else
+            {
+                Vector2 p = selected.WorldPosition;
+                infoText.text = $"X {Format(p.x)}  Y {Format(p.y)}  {selected.rot}°";
+            }
+        }
+    }
+
+    static string Format(float v) => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+}

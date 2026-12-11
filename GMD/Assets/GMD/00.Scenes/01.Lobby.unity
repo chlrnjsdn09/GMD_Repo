@@ -616,6 +616,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LobbyUI
   startButton: {fileID: 707915244}
+  customButton: {fileID: 87319330}
 --- !u!1 &1267465139
 GameObject:
   m_ObjectHideFlags: 0
