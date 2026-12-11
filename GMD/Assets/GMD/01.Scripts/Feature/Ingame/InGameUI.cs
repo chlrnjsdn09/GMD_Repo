@@ -44,6 +44,17 @@ public class InGameUI : MonoBehaviour
         if (levelNameText) levelNameText.text = levelName;
     }
 
+    /// <summary>나가기 버튼 글자 (레벨 선택 / 레벨 정보 / 에디터)</summary>
+    public void SetExitLabel(string label)
+    {
+        foreach (var button in new[] { exitButton, clearExitButton })
+        {
+            if (button == null) continue;
+            var text = button.GetComponentInChildren<TMP_Text>(true);
+            if (text) text.text = label;
+        }
+    }
+
     public void SetAttempt(int attempt)
     {
         if (attemptText) attemptText.text = $"Attempt {attempt}";

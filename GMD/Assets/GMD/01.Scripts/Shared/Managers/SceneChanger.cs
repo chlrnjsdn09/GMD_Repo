@@ -9,10 +9,14 @@ public static class SceneChanger
     public const string LobbyScene = "01.Lobby";
     public const string LevelSelectScene = "02.LevelSelect";
     public const string InGameScene = "03.InGame";
+    public const string CustomScene = "04.Custom";
+    public const string EditorScene = "05.Editor";
 
     public static void GoLobby() => Load(LobbyScene);
     public static void GoLevelSelect() => Load(LevelSelectScene);
     public static void GoInGame() => Load(InGameScene);
+    public static void GoCustom() => Load(CustomScene);
+    public static void GoEditor() => Load(EditorScene);
 
     static void Load(string sceneName)
     {
