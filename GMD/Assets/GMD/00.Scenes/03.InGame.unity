@@ -3495,6 +3495,8 @@ MonoBehaviour:
   database: {fileID: 11400000, guid: 7ee5b1c530cce3244a30275e48f53fab, type: 2}
   fallbackLevel: {fileID: 11400000, guid: 51461643558648e45a574aa5bb8c12e8, type: 2}
   levelRoot: {fileID: 568827636}
+  objectCatalog: {fileID: 11400000, guid: adee4581186a5334cbe59c1d5017102c, type: 2}
+  bgmCatalog: {fileID: 11400000, guid: e9ac03beafc6ad842a6ff6df5a849ddf, type: 2}
   playerSpawner: {fileID: 704781918}
   player: {fileID: 1244330770}
   playerHitbox: {fileID: 1575807064}

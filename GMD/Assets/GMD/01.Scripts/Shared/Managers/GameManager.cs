@@ -17,6 +17,12 @@ public class GameManager : MonoBehaviour
     [Tooltip("레벨 프리팹이 생성될 부모")]
     public Transform levelRoot;
 
+    [Header("Custom Level")]
+    [Tooltip("커스텀 레벨의 오브젝트 ID → 프리팹")]
+    public ObjectCatalog objectCatalog;
+    [Tooltip("커스텀 레벨의 bgmIndex → 곡")]
+    public BgmCatalog bgmCatalog;
+
     [Header("Scene References")]
     public Transform playerSpawner;
     public PlayerMovement player;
@@ -30,7 +36,10 @@ public class GameManager : MonoBehaviour
     public float respawnDelay = 0.5f;
 
     public GameState State { get; private set; } = GameState.Ready;
+    /// <summary>공식 레벨일 때만 값이 있습니다. 커스텀 레벨이면 CurrentCustomLevel.</summary>
     public LevelData CurrentLevel { get; private set; }
+    public CustomLevel CurrentCustomLevel { get; private set; }
+    public PlayRoute Route { get; private set; } = PlayRoute.Official;
     public int Attempt { get; private set; }
 
     /// <summary>0~1 진행률 (스폰 지점 ~ FinishLine)</summary>
@@ -46,6 +55,7 @@ public class GameManager : MonoBehaviour
 
     float startX;
     float finishX;
+    AudioClip bgmClip;
     Coroutine respawnRoutine;
 
     void OnEnable()
@@ -95,6 +105,22 @@ public class GameManager : MonoBehaviour
 
     void LoadLevel()
     {
+        startX = playerSpawner.position.x;
+
+        // 커스텀 레벨 / 에디터 테스트: JSON 데이터를 LevelBuilder로 조립
+        if (GameSession.Route != PlayRoute.Official && GameSession.CustomLevel != null && objectCatalog != null)
+        {
+            Route = GameSession.Route;
+            CurrentCustomLevel = GameSession.CustomLevel;
+            finishX = LevelBuilder.Build(CurrentCustomLevel, objectCatalog, levelRoot);
+            player.moveSpeed = CurrentCustomLevel.scrollSpeed;
+            bgmClip = bgmCatalog != null ? bgmCatalog.GetClip(CurrentCustomLevel.bgmIndex) : null;
+            ui.SetLevelName(Route == PlayRoute.EditorTest ? $"{CurrentCustomLevel.name} (Test)" : CurrentCustomLevel.name);
+            ui.SetExitLabel(Route == PlayRoute.EditorTest ? "Editor" : "Level Info");
+            return;
+        }
+
+        Route = PlayRoute.Official;
         CurrentLevel = GameSession.SelectedLevel;
         if (CurrentLevel == null) CurrentLevel = fallbackLevel;
         if (CurrentLevel == null && database != null) CurrentLevel = database.Get(0);
@@ -108,9 +134,9 @@ public class GameManager : MonoBehaviour
         }
 
         if (CurrentLevel != null) player.moveSpeed = CurrentLevel.scrollSpeed;
+        bgmClip = CurrentLevel != null ? CurrentLevel.bgm : null;
         ui.SetLevelName(CurrentLevel != null ? CurrentLevel.levelName : "Test Level");
 
-        startX = playerSpawner.position.x;
         var finish = levelRoot.GetComponentInChildren<FinishLine>();
         finishX = finish != null ? finish.X : startX + 100f;
         if (finish == null) Debug.LogWarning("[GameManager] 레벨에 FinishLine이 없어 100칸 지점을 골인으로 사용합니다.");
@@ -126,7 +152,7 @@ public class GameManager : MonoBehaviour
         player.ResetTo(playerSpawner.position);
         playerHitbox.Armed = true;
         cameraFollow.Snap();
-        if (bgm) bgm.PlayFromStart(CurrentLevel != null ? CurrentLevel.bgm : null);
+        if (bgm) bgm.PlayFromStart(bgmClip);
 
         ui.HidePanels();
         ui.SetAttempt(Attempt);
@@ -141,7 +167,7 @@ public class GameManager : MonoBehaviour
         State = GameState.Dead;
         player.Kill();
         if (bgm) bgm.Stop();
-        GameSession.SaveBestProgress(CurrentLevel, Progress);
+        SaveBestProgress(Progress);
         respawnRoutine = StartCoroutine(RespawnAfterDelay());
     }
 
@@ -158,7 +184,7 @@ public class GameManager : MonoBehaviour
         playerHitbox.Armed = false;
         player.Stop();
         if (bgm) bgm.FadeOut(1f);
-        GameSession.SaveBestProgress(CurrentLevel, 1f);
+        SaveBestProgress(1f);
         ui.SetProgress(1f);
         ui.ShowClear(Attempt);
     }
@@ -187,8 +213,24 @@ public class GameManager : MonoBehaviour
         if (State == GameState.Paused || State == GameState.Cleared) StartAttempt();
     }
 
+    /// <summary>일시정지/클리어 패널의 나가기. 들어온 경로로 돌아갑니다.</summary>
     public void ExitToLevelSelect()
     {
-        SceneChanger.GoLevelSelect();
+        switch (Route)
+        {
+            case PlayRoute.EditorTest: SceneChanger.GoEditor(); break;
+            case PlayRoute.Custom: SceneChanger.GoCustom(); break;
+            default: SceneChanger.GoLevelSelect(); break;
+        }
+    }
+
+    /// <summary>에디터 테스트 플레이는 기록을 남기지 않습니다.</summary>
+    void SaveBestProgress(float progress)
+    {
+        switch (Route)
+        {
+            case PlayRoute.Official: GameSession.SaveBestProgress(CurrentLevel, progress); break;
+            case PlayRoute.Custom: GameSession.SaveCustomBestProgress(CurrentCustomLevel.id, progress); break;
+        }
     }
 }
