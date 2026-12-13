@@ -1,9 +1,8 @@
 {
   "mcpServers": {
     "UnityMCP": {
-      "type": "stdio",
-      "command": "C:/Users/305/.local/bin/uvx.exe",
-      "args": ["--from", "mcpforunityserver==10.3.0", "mcp-for-unity", "--transport", "stdio"]
+      "type": "http",
+      "url": "http://localhost:8080/mcp"
     }
   }
 }

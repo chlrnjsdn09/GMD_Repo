@@ -20,6 +20,8 @@ public static class CoreLoopSetup
     const string LevelPrefabDir = Root + "/02.Prefab/Levels";
     const string SpriteDir = Root + "/03.Sprites";
     const string DataDir = Root + "/04.Data";
+    const string MaterialDir = Root + "/05.Materials";
+    const string HitboxMaterialPath = MaterialDir + "/HitboxLine.mat";
     const string PackageSpriteDir = "Packages/com.unity.2d.sprite/Editor/ObjectMenuCreation/DefaultAssets/Textures/v2";
 
     static readonly Color BgColor = new Color(0.16f, 0.30f, 0.85f);
@@ -32,6 +34,7 @@ public static class CoreLoopSetup
     static int playerLayer, solidLayer, hazardLayer;
     static Sprite squareSprite, triangleSprite;
     static GameObject blockPrefab, spikePrefab, finishPrefab;
+    static Material hitboxMaterial;
 
     [MenuItem("GMD/Setup Core Loop")]
     public static void SetupAll()
@@ -45,6 +48,7 @@ public static class CoreLoopSetup
 
         SetupLayersAndPhysics();
         SetupSprites();
+        SetupHitboxMaterial();
         SetupObjectPrefabs();
         var database = SetupLevels();
         SetupLobbyScene();
@@ -126,6 +130,25 @@ public static class CoreLoopSetup
         return AssetDatabase.LoadAssetAtPath<Sprite>(dst);
     }
 
+    // ───────────────────────── Hitbox Display ─────────────────────────
+
+    static void SetupHitboxMaterial()
+    {
+        hitboxMaterial = AssetDatabase.LoadAssetAtPath<Material>(HitboxMaterialPath);
+        if (hitboxMaterial != null) return;
+        EnsureFolder(MaterialDir);
+        hitboxMaterial = new Material(Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default"));
+        AssetDatabase.CreateAsset(hitboxMaterial, HitboxMaterialPath);
+    }
+
+    static void AddHitboxOutline(GameObject go, HitboxKind kind)
+    {
+        var outline = go.AddComponent<HitboxOutline>();
+        outline.target = go.GetComponent<BoxCollider2D>();
+        outline.kind = kind;
+        outline.lineMaterial = hitboxMaterial;
+    }
+
     // ───────────────────────── Object Prefabs ─────────────────────────
 
     static void SetupObjectPrefabs()
@@ -139,6 +162,7 @@ public static class CoreLoopSetup
         AddSprite(Child(block, "Fill", Vector3.zero, Vector3.one * 0.86f), squareSprite, ObstacleColor, 1);
         block.AddComponent<BoxCollider2D>().size = Vector2.one;
         AddOneWayEffector(block);
+        AddHitboxOutline(block, HitboxKind.Block);
         blockPrefab = SavePrefab(block, $"{ObjectPrefabDir}/Block.prefab");
 
         // Spike: 그림보다 작은 판정 (억울한 죽음 줄이기)
@@ -152,6 +176,7 @@ public static class CoreLoopSetup
         spikeCol.isTrigger = true;
         spikeCol.size = new Vector2(0.2f, 0.4f);
         spikeCol.offset = new Vector2(0f, -0.1f);
+        AddHitboxOutline(spikeHitbox, HitboxKind.Spike);
         spikePrefab = SavePrefab(spike, $"{ObjectPrefabDir}/Spike.prefab");
 
         // FinishLine: 진행률 끝 지점이자 클리어 지점
@@ -381,6 +406,8 @@ public static class CoreLoopSetup
         var blockHitbox = Child(hitboxRoot, "BlockHitbox", Vector3.zero, Vector3.one).AddComponent<BoxCollider2D>();
         blockHitbox.isTrigger = true;
         blockHitbox.size = new Vector2(0.3f, 0.3f);
+        AddHitboxOutline(spikeHitbox.gameObject, HitboxKind.Spike);
+        AddHitboxOutline(blockHitbox.gameObject, HitboxKind.Block);
         SetLayerRecursive(player, playerLayer);
 
         var movement = player.AddComponent<PlayerMovement>();
@@ -468,6 +495,7 @@ public static class CoreLoopSetup
         ui.resumeButton = CreateButton(pause.transform, "ResumeBtn", "Resume", new Vector2(0f, 15f), new Vector2(160f, 32f), 20);
         ui.restartButton = CreateButton(pause.transform, "RestartBtn", "Restart", new Vector2(0f, -27f), new Vector2(160f, 32f), 20);
         ui.exitButton = CreateButton(pause.transform, "ExitBtn", "Level Select", new Vector2(0f, -69f), new Vector2(160f, 32f), 20);
+        ui.hitboxButton = CreateButton(pause.transform, "HitboxBtn", "Hitbox OFF", new Vector2(-333.6f, 146f), new Vector2(104.3f, 35.7f), 18);
         ui.pausePanel = pause.gameObject;
 
         // 클리어 패널

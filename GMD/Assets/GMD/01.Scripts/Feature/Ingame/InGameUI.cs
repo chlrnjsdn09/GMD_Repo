@@ -21,6 +21,8 @@ public class InGameUI : MonoBehaviour
     public Button resumeButton;
     public Button restartButton;
     public Button exitButton;
+    [Tooltip("히트박스 표시 켜기/끄기")]
+    public Button hitboxButton;
 
     [Header("Clear Panel")]
     public GameObject clearPanel;
@@ -36,7 +38,28 @@ public class InGameUI : MonoBehaviour
         if (exitButton) exitButton.onClick.AddListener(game.ExitToLevelSelect);
         if (clearRetryButton) clearRetryButton.onClick.AddListener(game.Restart);
         if (clearExitButton) clearExitButton.onClick.AddListener(game.ExitToLevelSelect);
+        if (hitboxButton) hitboxButton.onClick.AddListener(HitboxDisplay.Toggle);
         HidePanels();
+    }
+
+    void OnEnable()
+    {
+        HitboxDisplay.Changed += OnHitboxChanged;
+        UpdateHitboxLabel();
+    }
+
+    void OnDisable()
+    {
+        HitboxDisplay.Changed -= OnHitboxChanged;
+    }
+
+    void OnHitboxChanged(bool _) => UpdateHitboxLabel();
+
+    void UpdateHitboxLabel()
+    {
+        if (hitboxButton == null) return;
+        var text = hitboxButton.GetComponentInChildren<TMP_Text>(true);
+        if (text) text.text = HitboxDisplay.Visible ? "Hitbox ON" : "Hitbox OFF";
     }
 
     public void SetLevelName(string levelName)

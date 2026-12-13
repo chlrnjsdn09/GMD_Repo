@@ -61,11 +61,13 @@ public class GameManager : MonoBehaviour
     void OnEnable()
     {
         if (playerHitbox) playerHitbox.Died += OnPlayerDied;
+        HitboxDisplay.Active = true;
     }
 
     void OnDisable()
     {
         if (playerHitbox) playerHitbox.Died -= OnPlayerDied;
+        HitboxDisplay.Active = false;
     }
 
     void Start()

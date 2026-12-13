@@ -103,6 +103,7 @@ GameObject:
   - component: {fileID: 743627787627207444}
   - component: {fileID: 8987611324148713994}
   - component: {fileID: 2166143824414471884}
+  - component: {fileID: 7300595376816323185}
   m_Layer: 7
   m_Name: Block
   m_TagString: Untagged
@@ -250,3 +251,20 @@ PlatformEffector2D:
   m_UseSideFriction: 0
   m_UseSideBounce: 0
   m_SideArc: 1
+--- !u!114 &7300595376816323185
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2061034879269573421}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9aa214bd575ea474c95dbd0f478ec09b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HitboxOutline
+  target: {fileID: 8987611324148713994}
+  kind: 0
+  lineMaterial: {fileID: 2100000, guid: 5f45bf98401d18f419df246d48dc90cf, type: 2}
+  lineWidth: 0.05
+  sortingOrder: 100

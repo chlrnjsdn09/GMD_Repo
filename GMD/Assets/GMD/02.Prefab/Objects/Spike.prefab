@@ -194,6 +194,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5317834500648234494}
   - component: {fileID: 3838567802117195241}
+  - component: {fileID: 7109004340506702163}
   m_Layer: 8
   m_Name: SpikeHitbox
   m_TagString: Untagged
@@ -262,3 +263,20 @@ BoxCollider2D:
   m_AutoTiling: 0
   m_Size: {x: 0.2, y: 0.4}
   m_EdgeRadius: 0
+--- !u!114 &7109004340506702163
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7759668405097813906}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9aa214bd575ea474c95dbd0f478ec09b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HitboxOutline
+  target: {fileID: 3838567802117195241}
+  kind: 1
+  lineMaterial: {fileID: 2100000, guid: 5f45bf98401d18f419df246d48dc90cf, type: 2}
+  lineWidth: 0.05
+  sortingOrder: 100
