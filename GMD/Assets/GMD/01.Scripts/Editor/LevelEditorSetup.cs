@@ -113,7 +113,6 @@ public static class LevelEditorSetup
         var col = ground.AddComponent<BoxCollider2D>();
         col.size = new Vector2(1f, depth);
         col.offset = new Vector2(0f, -depth / 2f);
-        CoreLoopSetup.AddOneWayEffector(ground);
         AddSprite(Child(ground, "Visual", new Vector3(0f, -depth / 2f, 0f), new Vector3(1f, depth, 1f)), squareSprite, GroundColor, -10);
         AddSprite(Child(ground, "TopLine", new Vector3(0f, -0.03f, 0f), new Vector3(1f, 0.06f, 1f)), squareSprite, OutlineColor, -9);
 
@@ -136,7 +135,7 @@ public static class LevelEditorSetup
         if (catalog.GetCategory(1) == null) catalog.categories.Add(new ObjectCatalog.Category { id = 1, name = "Blocks" });
         if (catalog.GetCategory(2) == null) catalog.categories.Add(new ObjectCatalog.Category { id = 2, name = "Hazards" });
 
-        // 오브젝트 ID는 한 번 정하면 바꾸지 않음. 3번은 골인용으로 예약.
+        // 오브젝트 ID는 한 번 정하면 바꾸지 않음. 3번부터는 패드, 오브, 포탈 (ObjectPrefabFactory).
         if (catalog.objects.Find(e => e.id == 1) == null)
             catalog.objects.Add(new ObjectCatalog.Entry
             {
@@ -149,6 +148,7 @@ public static class LevelEditorSetup
                 id = 2, name = "Spike", categoryId = 2, canRotate = true, selectSize = Vector2.one,
                 prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ObjectPrefabDir}/Spike.prefab"),
             });
+        ObjectPrefabFactory.EnsureAll(catalog);
 
         catalog.finishPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{ObjectPrefabDir}/FinishLine.prefab");
         catalog.groundPrefab = groundPrefab;
@@ -345,7 +345,9 @@ public static class LevelEditorSetup
         ui.bgmPrevButton = CreateButton(panel, "BgmPrevBtn", "<", new Vector2(-170f, 65f), new Vector2(46f, 40f), 24);
         ui.bgmText = CreateText(panel, "BgmTxt", "BGM: None", new Vector2(0f, 65f), new Vector2(280f, 40f), 22);
         ui.bgmNextButton = CreateButton(panel, "BgmNextBtn", ">", new Vector2(170f, 65f), new Vector2(46f, 40f), 24);
-        ui.speedText = CreateText(panel, "SpeedTxt", "Speed: 10.4 cells/s", new Vector2(0f, 15f), new Vector2(400f, 36f), 20);
+        ui.speedPrevButton = CreateButton(panel, "SpeedPrevBtn", "<", new Vector2(-170f, 15f), new Vector2(46f, 36f), 24);
+        ui.speedText = CreateText(panel, "SpeedTxt", "Start Speed: 1x", new Vector2(0f, 15f), new Vector2(280f, 36f), 20);
+        ui.speedNextButton = CreateButton(panel, "SpeedNextBtn", ">", new Vector2(170f, 15f), new Vector2(46f, 36f), 24);
         ui.statsText = CreateText(panel, "StatsTxt", "0 objects", new Vector2(0f, -25f), new Vector2(400f, 36f), 20);
 
         ui.editButton = CreateButton(panel, "EditBtn", "Edit", new Vector2(-150f, -110f), new Vector2(130f, 56f), 26);
@@ -565,17 +567,35 @@ public static class LevelEditorSetup
         rowLayout.childControlWidth = rowLayout.childControlHeight = false;
         rowLayout.childForceExpandWidth = rowLayout.childForceExpandHeight = false;
         ui.categoryRow = row.gameObject;
-        ui.categoryTemplate = CreateButton(row, "CategoryTemplate", "Category", Vector2.zero, new Vector2(96f, 26f), 15);
+        ui.categoryTemplate = CreateButton(row, "CategoryTemplate", "Category", Vector2.zero, new Vector2(72f, 26f), 14);
 
-        // 오브젝트 버튼 줄
-        var objects = CreateRect(panel, "ObjectRow", Vector2.zero, Vector2.zero);
-        Fill(objects, Vector2.zero, Vector2.one, new Vector2(0f, 2f), new Vector2(-110f, -32f));
+        // 오브젝트 버튼 줄: 한 카테고리에 10개가 넘을 수 있어 가로 스크롤 (드래그 또는 휠)
+        var viewport = CreateRect(panel, "ObjectRow", Vector2.zero, Vector2.zero);
+        Fill(viewport, Vector2.zero, Vector2.one, new Vector2(0f, 2f), new Vector2(-110f, -32f));
+        viewport.gameObject.AddComponent<RectMask2D>();
+        var hitArea = viewport.gameObject.AddComponent<Image>();   // 버튼 사이 빈 곳도 드래그되도록
+        hitArea.color = new Color(0f, 0f, 0f, 0f);
+        var objects = CreateRect(viewport, "Content", Vector2.zero, Vector2.zero);
+        objects.anchorMin = Vector2.zero;
+        objects.anchorMax = new Vector2(0f, 1f);
+        objects.pivot = new Vector2(0f, 0.5f);
+        objects.offsetMin = objects.offsetMax = Vector2.zero;
         var objLayout = objects.gameObject.AddComponent<HorizontalLayoutGroup>();
         objLayout.spacing = 8f;
         objLayout.childAlignment = TextAnchor.MiddleLeft;
         objLayout.childControlWidth = objLayout.childControlHeight = false;
         objLayout.childForceExpandWidth = objLayout.childForceExpandHeight = false;
+        var fitter = objects.gameObject.AddComponent<ContentSizeFitter>();
+        fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+        var scroll = viewport.gameObject.AddComponent<ScrollRect>();
+        scroll.content = objects;
+        scroll.viewport = viewport;
+        scroll.horizontal = true;
+        scroll.vertical = false;
+        scroll.movementType = ScrollRect.MovementType.Clamped;
+        scroll.scrollSensitivity = 30f;
         ui.objectRow = objects;
+        ui.objectScroll = scroll;
 
         var template = CreateButton(objects, "ObjectTemplate", "Object", Vector2.zero, new Vector2(72f, 74f), 13);
         var label = template.transform.Find("Label").GetComponent<RectTransform>();
@@ -628,6 +648,12 @@ public static class LevelEditorSetup
 
         ui.infoText = CreateCornerText(panel, "InfoTxt", "Select an object", new Vector2(420f, -30f), new Vector2(200f, 50f), 16);
         ui.infoText.alignment = TextAlignmentOptions.TopLeft;
+
+        // 그룹 번호: 토글 오브 대상, 텔레포트 입구/출구 짝
+        ui.groupMinusButton = CornerButton(panel, "GroupMinusBtn", "-", new Vector2(420f, -82f), new Vector2(30f, 26f), 16);
+        ui.groupText = CreateCornerText(panel, "GroupTxt", "Group -", new Vector2(454f, -85f), new Vector2(90f, 24f), 15);
+        ui.groupText.alignment = TextAlignmentOptions.Center;
+        ui.groupPlusButton = CornerButton(panel, "GroupPlusBtn", "+", new Vector2(548f, -82f), new Vector2(30f, 26f), 16);
         return ui;
     }
 
@@ -683,15 +709,15 @@ public static class LevelEditorSetup
     [MenuItem("GMD/Level Editor/Test Storage Roundtrip")]
     public static void TestStorageRoundtrip()
     {
-        var level = new CustomLevel { id = LevelStorage.NewId(), name = "Roundtrip Test", bgmIndex = 1, scrollSpeed = 11.5f };
+        var level = new CustomLevel { id = LevelStorage.NewId(), name = "Roundtrip Test", bgmIndex = 1, StartSpeed = SpeedType.Triple };
         level.objects.Add(new PlacedObject(1, 50, 2, 0));
         level.objects.Add(new PlacedObject(2, 63, 3, 45));
-        level.objects.Add(new PlacedObject(2, 81, 13, 180));
+        level.objects.Add(new PlacedObject(41, 81, 13, 0) { group = 7 });
         bool saved = LevelStorage.Save(level);
         var loaded = LevelStorage.Load(level.id);
 
         bool same = saved && loaded != null && loaded.name == level.name && loaded.bgmIndex == level.bgmIndex
-                    && Mathf.Approximately(loaded.scrollSpeed, level.scrollSpeed) && loaded.objects.Count == level.objects.Count;
+                    && loaded.StartSpeed == level.StartSpeed && loaded.objects.Count == level.objects.Count;
         for (int i = 0; same && i < level.objects.Count; i++) same = loaded.objects[i].SameAs(level.objects[i]);
 
         LevelStorage.Delete(level.id);
@@ -720,6 +746,110 @@ public static class LevelEditorSetup
         Cell(2, 56, 0);
         LevelStorage.Save(level);
         Debug.Log($"[LevelEditorSetup] 샘플 레벨 저장: {LevelStorage.Folder}/{level.id}.json");
+    }
+
+    /// <summary>
+    /// 물리 확인용 레벨: 카탈로그의 모든 오브젝트(ID 1~42)를 한 번씩 이상 지나가도록 배치합니다.
+    /// 히트박스 표시를 켜고 플레이하면 포탈, 오브, 패드 판정(초록)과 발동을 차례로 확인할 수 있습니다.
+    /// 손을 대지 않으면 패드, 포탈 구간을 통과하고, 오브는 누를 때만 발동합니다.
+    /// 중력이 바뀌는 구간에는 천장(높이 4칸)을 깔아 두었습니다.
+    /// </summary>
+    [MenuItem("GMD/Level Editor/Create Physics Test Level")]
+    public static void CreatePhysicsTestLevel()
+    {
+        // 다시 실행하면 같은 이름의 확인 레벨을 덮어씁니다.
+        const string levelName = "Physics Test";
+        var existing = LevelStorage.LoadAll().Find(l => l.name == levelName);
+        var level = new CustomLevel { id = existing != null ? existing.id : LevelStorage.NewId(), name = levelName, StartSpeed = SpeedType.Normal };
+        const int half = PlacedObject.UnitsPerCell / 2;
+
+        // cx, cy = 칸 좌표 (바닥 윗면이 y 0). dy = 칸 중심에서 위아래로 옮길 단위 수 (1칸 = 4)
+        void Put(int id, int cx, int cy, int rot = 0, int dy = 0, int group = 0)
+        {
+            var u = PlacedObject.CellCenterUnits(new Vector2Int(cx, cy));
+            level.objects.Add(new PlacedObject(id, u.x, u.y + dy, rot) { group = group });
+        }
+        void Ceiling(int from, int to) { for (int x = from; x <= to; x++) Put(1, x, 4); }
+
+        // 패드 (손대지 않아도 발동)
+        Put(3, 10, 0);
+        Put(4, 22, 0);
+        Put(25, 34, 0);
+
+        // 오브: 바닥에서 지나가며 누르면 발동
+        Put(6, 50, 1);
+        Put(7, 56, 1);
+        Put(26, 64, 1);
+        Put(28, 74, 1);
+
+        // 속도 포탈 2x → 1x, 크기 포탈 미니 → 일반
+        Put(13, 84, 1, 0, -half);
+        Put(12, 100, 1, 0, -half);
+        Put(22, 110, 1);
+        Put(23, 120, 1);
+
+        // 게임 모드 포탈
+        Put(17, 130, 1);
+        Put(18, 142, 1);
+        Put(20, 154, 1);
+        Put(19, 166, 1);
+        Put(21, 178, 1);
+        Put(30, 190, 1);
+        Put(16, 202, 1);
+
+        // 미러
+        Put(35, 212, 1);
+        Put(36, 224, 1);
+
+        // 중력 구간 (천장 y 4): 노랑 포탈 → 천장 분홍 패드(180°) → 파랑 포탈 → 파랑 패드 → 초록 포탈 → 듀얼 → 스파이더
+        Ceiling(234, 314);
+        Put(10, 238, 1);
+        Put(4, 244, 3, 180);
+        Put(9, 252, 2);
+        Put(5, 258, 0);
+        Put(24, 266, 2);
+        Put(37, 274, 1);
+        Put(38, 284, 1);
+        Put(29, 290, 1);
+        Put(33, 294, 1);
+        Put(16, 298, 1, 0, half);      // 중심 y 2: 바닥과 천장 어느 쪽에 있어도 닿음
+        Put(34, 302, 0);
+        Put(9, 308, 1, 0, half);
+
+        // 텔레포트 포탈: 그룹 1 입구 → 가시밭 건너 출구
+        Put(39, 320, 1, 0, 0, 1);
+        for (int x = 324; x <= 332; x++) Put(2, x, 0);
+        Put(40, 338, 1, 0, 0, 1);
+
+        // 토글 오브 (그룹 2 블록을 끄고 켬), 텔레포트 오브 (그룹 3 출구)
+        Put(41, 348, 1, 0, 0, 2);
+        for (int x = 352; x <= 356; x++) Put(1, x, 5, 0, 0, 2);   // 점프로 닿지 않는 높이
+        Put(42, 364, 1, 0, 0, 3);
+        Put(40, 376, 1, 0, 0, 3);
+
+        // 대시 오브 구간 (천장 y 4): 초록 대시(15°) → 분홍 대시(떼면 중력 반전) → 파랑 포탈
+        Ceiling(384, 405);
+        Put(31, 388, 1, 15);
+        Put(32, 398, 1);
+        Put(9, 403, 1, 0, half);
+
+        // 초록, 파랑 오브 구간 (천장 y 8). 초록 오브는 중력을 뒤집고 원래 바닥 쪽으로 밀어내므로
+        // 바닥에서 누르면 바닥에 부딪힙니다 (문서 그대로). 노랑 패드로 띄워 공중에서 누르게 배치했습니다.
+        for (int x = 406; x <= 432; x++) Put(1, x, 8);
+        Put(3, 410, 0);
+        Put(27, 412, 4);               // 패드로 올라가는 길목 (누르면 천장으로)
+        Put(8, 418, 7);                // 천장에 붙은 플레이어가 닿는 높이 (누르면 바닥으로)
+        Put(9, 428, 1, 0, half);       // 바닥 쪽 플레이어용
+        Put(9, 428, 6);                // 천장 쪽 플레이어용
+
+        // 나머지 속도 포탈
+        Put(11, 440, 1, 0, -half);
+        Put(14, 450, 1, 0, -half);
+        Put(15, 470, 1, 0, -half);
+        Put(12, 500, 1, 0, -half);
+
+        LevelStorage.Save(level);
+        Debug.Log($"[LevelEditorSetup] 물리 확인 레벨 저장 ({level.objects.Count}개): {LevelStorage.Folder}/{level.id}.json");
     }
 
     // ───────────────────────── 도우미 ─────────────────────────

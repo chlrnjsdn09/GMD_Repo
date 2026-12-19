@@ -78,15 +78,15 @@ public class AddRemoveCommand : IEditorCommand
     }
 }
 
-/// <summary>오브젝트 하나의 위치/각도 변경. 방향 버튼 누르고 있기, 끌어서 이동도 하나로 묶습니다.</summary>
+/// <summary>오브젝트 하나의 위치/각도/그룹 변경. 방향 버튼 누르고 있기, 끌어서 이동도 하나로 묶습니다.</summary>
 public class TransformCommand : IEditorCommand
 {
     public struct State
     {
-        public int x, y, rot;
+        public int x, y, rot, group;
 
-        public static State Of(PlacedObject o) => new State { x = o.x, y = o.y, rot = o.rot };
-        public bool Equals(State other) => x == other.x && y == other.y && rot == other.rot;
+        public static State Of(PlacedObject o) => new State { x = o.x, y = o.y, rot = o.rot, group = o.group };
+        public bool Equals(State other) => x == other.x && y == other.y && rot == other.rot && group == other.group;
     }
 
     readonly PlacedObject target;
@@ -100,6 +100,12 @@ public class TransformCommand : IEditorCommand
         this.after = after;
     }
 
-    public void Undo(EditorController editor) => editor.SetTransformRaw(target, before.x, before.y, before.rot);
-    public void Redo(EditorController editor) => editor.SetTransformRaw(target, after.x, after.y, after.rot);
+    public void Undo(EditorController editor) => Apply(editor, before);
+    public void Redo(EditorController editor) => Apply(editor, after);
+
+    void Apply(EditorController editor, State s)
+    {
+        editor.SetTransformRaw(target, s.x, s.y, s.rot);
+        editor.SetGroupRaw(target, s.group);
+    }
 }

@@ -1,0 +1,101 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cbce5dd1867f9f341b775fddaff0836f, type: 3}
+  m_Name: PhysicsTable
+  m_EditorClassIdentifier: Assembly-CSharp::PhysicsTable
+  unitsPerBlock: 30
+  unitsPerVelPerSecond: 60
+  speedBlocksPerSecond:
+  - 8.372
+  - 10.386
+  - 12.914
+  - 15.6
+  - 19.2
+  timeFactor:
+  - 0.7
+  - 0.9
+  - 1.1
+  - 1.3
+  - 1.6
+  baseTimeFactor: 0.9
+  scaleImpulsesWithSpeed: 1
+  normalSize: 1
+  miniSize: 0.6
+  miniImpulseScale: 0.8
+  hazardHitboxScale: 0.9
+  innerHitboxScale: 0.3
+  waveHitboxScale: 0.4
+  gravity: 0.2156
+  terminalVelocity: 15
+  cubeJumpBySpeed:
+  - 10.62
+  - 11.18
+  - 11.42
+  - 11.23
+  - 11.23
+  robotJump: 5.59
+  robotMiniJump: 4.47
+  robotMaxHoldTicks: 60
+  ballJump: 3.354
+  ballMiniJump: 2.683
+  ballGravityScale: 0.58
+  spiderGravityScale: 0.58
+  spiderSearchDistance: 60
+  swingGravityScale: 0.6
+  swingFlipVelocityScale: 0.8
+  swingTerminalVelocity: 8
+  ufoJump: 7
+  ufoMiniJump: 7.07
+  ufoGravityScale: 0.38
+  ufoMiniGravityScale: 0.47
+  ufoTerminalVelocity: 6.4
+  shipAcceleration: 0.086238
+  shipHoldFallingScale: 2
+  shipReleaseRisingScale: 3
+  shipMaxRise: 8
+  shipMaxFall: 6.4
+  shipMiniAccelerationScale: 1.2
+  waveSlope: 1
+  waveMiniSlope: 2
+  padYellow: 16
+  padPink: 10.4
+  padRed: 20
+  padBlue: 6.4
+  orbYellow: 11.18
+  orbPink: 8.05
+  orbRed: 15.43
+  ballPadYellow: 9.6
+  ballPadPink: 6.72
+  ballPadRed: 12
+  ballPadBlue: 3.84
+  ballOrbYellow: 7.83
+  ballOrbPink: 6.03
+  ballOrbRed: 10.49
+  swingPadYellow: 9.6
+  swingPadPink: 6.24
+  swingPadRed: 12
+  swingPadBlue: 3.84
+  swingOrbYellow: 6.71
+  swingOrbPink: 4.83
+  swingOrbRed: 9.26
+  greenOrbRobotScale: 0.9
+  greenOrbShip: 7.83
+  greenOrbUfo: 8
+  blackOrb: 15
+  blackOrbShipSwing: 14
+  blackOrbUfo: 11.2
+  dashMaxAngle: 70
+  dashMinHoldTicks: 2
+  dashPinkTapScale: 0.5
+  gravityPortalVelocityScale: 0.5
+  killBelowY: -15
+  killAboveY: 150

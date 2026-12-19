@@ -3,8 +3,8 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// 레벨 정보: 이름 변경, BGM 선택, 진행 속도 표시. 편집(→ 05.Editor), 플레이(→ 03.InGame), 삭제, 뒤로.
-/// 이름과 BGM은 바꾸는 즉시 저장합니다.
+/// 레벨 정보: 이름 변경, BGM 선택, 시작 배속 선택. 편집(→ 05.Editor), 플레이(→ 03.InGame), 삭제, 뒤로.
+/// 이름, BGM, 시작 배속은 바꾸는 즉시 저장합니다.
 /// </summary>
 public class LevelInfoUI : MonoBehaviour
 {
@@ -18,6 +18,8 @@ public class LevelInfoUI : MonoBehaviour
     public Button bgmPrevButton;
     public Button bgmNextButton;
     public TMP_Text speedText;
+    public Button speedPrevButton;
+    public Button speedNextButton;
     public TMP_Text statsText;
     public Button editButton;
     public Button playButton;
@@ -31,6 +33,8 @@ public class LevelInfoUI : MonoBehaviour
         if (nameInput) nameInput.onEndEdit.AddListener(OnNameEdited);
         if (bgmPrevButton) bgmPrevButton.onClick.AddListener(() => ChangeBgm(-1));
         if (bgmNextButton) bgmNextButton.onClick.AddListener(() => ChangeBgm(1));
+        if (speedPrevButton) speedPrevButton.onClick.AddListener(() => ChangeSpeed(-1));
+        if (speedNextButton) speedNextButton.onClick.AddListener(() => ChangeSpeed(1));
         if (editButton) editButton.onClick.AddListener(Edit);
         if (playButton) playButton.onClick.AddListener(Play);
         if (deleteButton) deleteButton.onClick.AddListener(AskDelete);
@@ -50,7 +54,9 @@ public class LevelInfoUI : MonoBehaviour
         int trackCount = bgmCatalog != null ? bgmCatalog.Count : 0;
         if (bgmPrevButton) bgmPrevButton.interactable = trackCount > 1;
         if (bgmNextButton) bgmNextButton.interactable = trackCount > 1;
-        if (speedText) speedText.text = $"Speed: {level.scrollSpeed:0.#} cells/s";
+        if (speedText) speedText.text = $"Start Speed: {SpeedLabels.Of(level.StartSpeed)}";
+        if (speedPrevButton) speedPrevButton.interactable = level.StartSpeed > SpeedType.Half;
+        if (speedNextButton) speedNextButton.interactable = level.StartSpeed < SpeedType.Quadruple;
         if (statsText)
         {
             int best = Mathf.FloorToInt(GameSession.GetCustomBestProgress(level.id) * 100f);
@@ -75,6 +81,15 @@ public class LevelInfoUI : MonoBehaviour
         int count = bgmCatalog != null ? bgmCatalog.Count : 0;
         if (count == 0) return;
         level.bgmIndex = ((level.bgmIndex + delta) % count + count) % count;
+        LevelStorage.Save(level);
+        Refresh();
+    }
+
+    void ChangeSpeed(int delta)
+    {
+        int next = Mathf.Clamp((int)level.StartSpeed + delta, (int)SpeedType.Half, (int)SpeedType.Quadruple);
+        if (next == (int)level.StartSpeed) return;
+        level.StartSpeed = (SpeedType)next;
         LevelStorage.Save(level);
         Refresh();
     }

@@ -32,7 +32,7 @@ public static class CoreLoopSetup
     static readonly Color FinishColor = new Color(0.4f, 1f, 0.55f, 0.55f);
 
     static int playerLayer, solidLayer, hazardLayer;
-    static Sprite squareSprite, triangleSprite;
+    static Sprite squareSprite, triangleSprite, circleSprite;
     static GameObject blockPrefab, spikePrefab, finishPrefab;
     static Material hitboxMaterial;
 
@@ -78,6 +78,45 @@ public static class CoreLoopSetup
 
         var physicsSettings = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/Physics2DSettings.asset");
         if (physicsSettings.Length > 0) EditorUtility.SetDirty(physicsSettings[0]);
+
+        SetupFixedTimestep();
+    }
+
+    /// <summary>플레이어 시뮬레이션은 1틱 = 1/240초로 고정입니다 (Project Settings > Time > Fixed Timestep).</summary>
+    public static void SetupFixedTimestep()
+    {
+        var assets = AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TimeManager.asset");
+        if (assets.Length == 0) return;
+        var time = new SerializedObject(assets[0]);
+        var step = time.FindProperty("Fixed Timestep");
+        if (step == null) return;
+        // Unity 6은 유리수(분자/분모)로 저장합니다. 예전 형식(float)도 함께 처리합니다.
+        if (step.propertyType == SerializedPropertyType.Float) step.floatValue = PlayerSim.TickDt;
+        else
+        {
+            var count = step.FindPropertyRelative("m_Count");
+            var rate = step.FindPropertyRelative("m_Rate");
+            if (count != null && rate != null)
+            {
+                count.longValue = 1;
+                rate.FindPropertyRelative("m_Numerator").uintValue = (uint)PlayerSim.TicksPerSecond;
+                rate.FindPropertyRelative("m_Denominator").uintValue = 1;
+            }
+        }
+        time.ApplyModifiedPropertiesWithoutUndo();
+        Time.fixedDeltaTime = PlayerSim.TickDt;
+    }
+
+    /// <summary>물리 수치 에셋 (없으면 기본값으로 만듭니다)</summary>
+    public static PhysicsTable EnsurePhysicsTable()
+    {
+        string path = $"{DataDir}/PhysicsTable.asset";
+        var table = AssetDatabase.LoadAssetAtPath<PhysicsTable>(path);
+        if (table != null) return table;
+        EnsureFolder(DataDir);
+        table = ScriptableObject.CreateInstance<PhysicsTable>();
+        AssetDatabase.CreateAsset(table, path);
+        return table;
     }
 
     static int EnsureLayer(string name, int preferredSlot)
@@ -106,10 +145,12 @@ public static class CoreLoopSetup
         EnsureFolder(SpriteDir);
         squareSprite = ImportSprite("Square.png");
         triangleSprite = ImportSprite("Triangle.png");
+        circleSprite = ImportSprite("Circle.png");
     }
 
-    static Sprite ImportSprite(string fileName)
+    public static Sprite ImportSprite(string fileName)
     {
+        EnsureFolder(SpriteDir);
         string dst = $"{SpriteDir}/{fileName}";
         if (!File.Exists(dst))
         {
@@ -132,21 +173,22 @@ public static class CoreLoopSetup
 
     // ───────────────────────── Hitbox Display ─────────────────────────
 
-    static void SetupHitboxMaterial()
+    public static Material SetupHitboxMaterial()
     {
         hitboxMaterial = AssetDatabase.LoadAssetAtPath<Material>(HitboxMaterialPath);
-        if (hitboxMaterial != null) return;
+        if (hitboxMaterial != null) return hitboxMaterial;
         EnsureFolder(MaterialDir);
         hitboxMaterial = new Material(Shader.Find("Universal Render Pipeline/2D/Sprite-Unlit-Default"));
         AssetDatabase.CreateAsset(hitboxMaterial, HitboxMaterialPath);
+        return hitboxMaterial;
     }
 
-    static void AddHitboxOutline(GameObject go, HitboxKind kind)
+    public static void AddHitboxOutline(GameObject go, HitboxKind kind)
     {
         var outline = go.AddComponent<HitboxOutline>();
         outline.target = go.GetComponent<BoxCollider2D>();
         outline.kind = kind;
-        outline.lineMaterial = hitboxMaterial;
+        outline.lineMaterial = hitboxMaterial != null ? hitboxMaterial : SetupHitboxMaterial();
     }
 
     // ───────────────────────── Object Prefabs ─────────────────────────
@@ -156,12 +198,12 @@ public static class CoreLoopSetup
         EnsureFolder(ObjectPrefabDir);
 
         // Block: 밝은 테두리 + 어두운 안쪽, 1x1 Solid
+        // 콜라이더는 판정 모양 데이터로만 씁니다 (SimWorldBuilder가 읽어 PlayerSim이 직접 계산).
         var block = new GameObject("Block");
         block.layer = solidLayer;
         AddSprite(block, squareSprite, OutlineColor, 0);
         AddSprite(Child(block, "Fill", Vector3.zero, Vector3.one * 0.86f), squareSprite, ObstacleColor, 1);
         block.AddComponent<BoxCollider2D>().size = Vector2.one;
-        AddOneWayEffector(block);
         AddHitboxOutline(block, HitboxKind.Block);
         blockPrefab = SavePrefab(block, $"{ObjectPrefabDir}/Block.prefab");
 
@@ -196,8 +238,8 @@ public static class CoreLoopSetup
         var level1Prefab = BuildLevelPrefab("Level_01", BuildLevel01);
         var level2Prefab = BuildLevelPrefab("Level_02", BuildLevel02);
 
-        var level1 = EnsureLevelData("Level_01", "First Steps", 10.4f, level1Prefab);
-        var level2 = EnsureLevelData("Level_02", "Spike Run", 11.5f, level2Prefab);
+        var level1 = EnsureLevelData("Level_01", "First Steps", SpeedType.Normal, level1Prefab);
+        var level2 = EnsureLevelData("Level_02", "Spike Run", SpeedType.Normal, level2Prefab);
 
         string dbPath = $"{DataDir}/LevelDatabase.asset";
         var db = AssetDatabase.LoadAssetAtPath<LevelDatabase>(dbPath);
@@ -213,7 +255,7 @@ public static class CoreLoopSetup
         return db;
     }
 
-    static LevelData EnsureLevelData(string id, string displayName, float speed, GameObject prefab)
+    static LevelData EnsureLevelData(string id, string displayName, SpeedType speed, GameObject prefab)
     {
         string path = $"{DataDir}/{id}.asset";
         var data = AssetDatabase.LoadAssetAtPath<LevelData>(path);
@@ -221,7 +263,7 @@ public static class CoreLoopSetup
         {
             data = ScriptableObject.CreateInstance<LevelData>();
             data.levelName = displayName;
-            data.scrollSpeed = speed;
+            data.startSpeed = speed;
             AssetDatabase.CreateAsset(data, path);
         }
         data.levelPrefab = prefab;
@@ -311,7 +353,6 @@ public static class CoreLoopSetup
             ground.transform.SetParent(root, false);
             ground.transform.localPosition = new Vector3(left + width / 2f, -depth / 2f, 0f);
             ground.AddComponent<BoxCollider2D>().size = new Vector2(width, depth);
-            AddOneWayEffector(ground);
             AddSprite(Child(ground, "Visual", Vector3.zero, new Vector3(width, depth, 1f)), squareSprite, GroundColor, -10);
             AddSprite(Child(ground, "TopLine", new Vector3(0f, depth / 2f - 0.03f, 0f), new Vector3(width, 0.06f, 1f)), squareSprite, OutlineColor, -9);
             ground.transform.SetAsFirstSibling();
@@ -381,23 +422,17 @@ public static class CoreLoopSetup
         spawner.transform.position = new Vector3(0f, 0.5f, 0f);
         var levelRoot = new GameObject("LevelRoot");
 
-        // Player
+        // Player: 이동과 충돌은 PlayerSim이 직접 계산하므로 Rigidbody2D는 Kinematic (Unity 중력/충돌 미사용)
         var player = new GameObject("Player");
         player.layer = playerLayer;
         player.transform.position = spawner.transform.position;
         var rb = player.AddComponent<Rigidbody2D>();
-        rb.bodyType = RigidbodyType2D.Dynamic;
+        rb.bodyType = RigidbodyType2D.Kinematic;
         rb.freezeRotation = true;
-        rb.interpolation = RigidbodyInterpolation2D.Interpolate;
-        rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+        rb.interpolation = RigidbodyInterpolation2D.None;
         rb.sleepMode = RigidbodySleepMode2D.NeverSleep;
-        var bodyCol = player.AddComponent<BoxCollider2D>();
-        bodyCol.size = new Vector2(0.96f, 0.96f);
-        bodyCol.edgeRadius = 0.02f; // 블록 이음새에 걸리지 않도록 모서리를 살짝 둥글게
 
-        var sprite = Child(player, "PlayerSprite", Vector3.zero, Vector3.one);
-        AddSprite(sprite, squareSprite, ObstacleColor, 10);
-        AddSprite(Child(sprite, "Face", Vector3.zero, Vector3.one * 0.8f), squareSprite, PlayerColor, 11);
+        var visual = BuildPlayerVisual(player);
 
         var hitboxRoot = Child(player, "PlayerHitbox", Vector3.zero, Vector3.one);
         var spikeHitbox = Child(hitboxRoot, "SpikeHitbox", Vector3.zero, Vector3.one).AddComponent<BoxCollider2D>();
@@ -411,16 +446,16 @@ public static class CoreLoopSetup
         SetLayerRecursive(player, playerLayer);
 
         var movement = player.AddComponent<PlayerMovement>();
-        movement.solidMask = 1 << solidLayer;
-        movement.spriteRoot = sprite.transform;
+        movement.table = EnsurePhysicsTable();
+        movement.spriteRoot = visual.transform;
+        movement.visual = visual;
         var hitbox = hitboxRoot.AddComponent<PlayerHitbox>();
-        hitbox.player = movement;
         hitbox.spikeHitbox = spikeHitbox;
         hitbox.blockHitbox = blockHitbox;
-        hitbox.hazardMask = 1 << hazardLayer;
-        hitbox.solidMask = 1 << solidLayer;
+        movement.hitbox = hitbox;
 
         follow.target = player.transform;
+        follow.player = movement;
 
         // LevelController + BGM
         var controller = new GameObject("LevelController");
@@ -438,13 +473,87 @@ public static class CoreLoopSetup
         game.levelRoot = levelRoot.transform;
         game.playerSpawner = spawner.transform;
         game.player = movement;
-        game.playerHitbox = hitbox;
         game.cameraFollow = follow;
         game.bgm = bgm;
         game.ui = ui;
 
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
+    }
+
+    static readonly Color PlayerAccent = new Color(0.3f, 0.9f, 1f);
+
+    /// <summary>
+    /// 모드별 그림(큐브, 쉽, 볼, 웨이브, UFO, 로봇, 스파이더, 스윙)을 PlayerSprite 아래에 만듭니다.
+    /// 판정과 무관한 그림이며, PlayerVisual이 모드에 맞는 것만 켭니다.
+    /// </summary>
+    static PlayerVisual BuildPlayerVisual(GameObject player)
+    {
+        var root = Child(player, "PlayerSprite", Vector3.zero, Vector3.one);
+        var visual = root.AddComponent<PlayerVisual>();
+        var dark = ObstacleColor;
+        var main = PlayerColor;
+        var accent = PlayerAccent;
+
+        GameObject Mode(string name) => Child(root, name, Vector3.zero, Vector3.one);
+        void Part(GameObject parent, string name, Sprite s, Color c, int order, Vector2 pos, Vector2 scale, float rot = 0f)
+        {
+            var go = Child(parent, name, pos, new Vector3(scale.x, scale.y, 1f));
+            go.transform.localRotation = Quaternion.Euler(0f, 0f, rot);
+            AddSprite(go, s, c, order);
+        }
+
+        var cube = Mode("Cube");
+        Part(cube, "Body", squareSprite, dark, 10, Vector2.zero, Vector2.one);
+        Part(cube, "Face", squareSprite, main, 11, Vector2.zero, Vector2.one * 0.8f);
+        Part(cube, "Eye", squareSprite, accent, 12, new Vector2(0.18f, 0.12f), Vector2.one * 0.22f);
+
+        var ship = Mode("Ship");
+        Part(ship, "Hull", squareSprite, dark, 10, new Vector2(-0.05f, -0.2f), new Vector2(0.95f, 0.45f));
+        Part(ship, "HullFill", squareSprite, main, 11, new Vector2(-0.05f, -0.2f), new Vector2(0.85f, 0.33f));
+        Part(ship, "Nose", triangleSprite, dark, 10, new Vector2(0.52f, -0.2f), new Vector2(0.45f, 0.3f), -90f);
+        Part(ship, "Pilot", squareSprite, dark, 10, new Vector2(-0.12f, 0.17f), Vector2.one * 0.42f);
+        Part(ship, "PilotFill", squareSprite, accent, 11, new Vector2(-0.12f, 0.17f), Vector2.one * 0.3f);
+
+        var ball = Mode("Ball");
+        Part(ball, "Body", circleSprite, dark, 10, Vector2.zero, Vector2.one);
+        Part(ball, "Fill", circleSprite, main, 11, Vector2.zero, Vector2.one * 0.8f);
+        Part(ball, "StripeH", squareSprite, dark, 12, Vector2.zero, new Vector2(0.8f, 0.14f));
+        Part(ball, "StripeV", squareSprite, dark, 12, Vector2.zero, new Vector2(0.14f, 0.8f));
+
+        var wave = Mode("Wave");
+        Part(wave, "Body", triangleSprite, dark, 10, Vector2.zero, new Vector2(0.75f, 0.8f), -90f);
+        Part(wave, "Fill", triangleSprite, main, 11, new Vector2(-0.03f, 0f), new Vector2(0.5f, 0.52f), -90f);
+
+        var ufo = Mode("Ufo");
+        Part(ufo, "Dome", circleSprite, dark, 10, new Vector2(0f, 0.08f), Vector2.one * 0.66f);
+        Part(ufo, "DomeFill", circleSprite, accent, 11, new Vector2(0f, 0.08f), Vector2.one * 0.52f);
+        Part(ufo, "Disc", squareSprite, dark, 12, new Vector2(0f, -0.2f), new Vector2(1f, 0.32f));
+        Part(ufo, "DiscFill", squareSprite, main, 13, new Vector2(0f, -0.2f), new Vector2(0.88f, 0.18f));
+
+        var robot = Mode("Robot");
+        Part(robot, "Body", squareSprite, dark, 10, new Vector2(0f, 0.12f), Vector2.one * 0.72f);
+        Part(robot, "Fill", squareSprite, main, 11, new Vector2(0f, 0.12f), Vector2.one * 0.56f);
+        Part(robot, "Eye", squareSprite, accent, 12, new Vector2(0.14f, 0.2f), Vector2.one * 0.18f);
+        Part(robot, "LegL", squareSprite, dark, 10, new Vector2(-0.2f, -0.33f), new Vector2(0.18f, 0.34f));
+        Part(robot, "LegR", squareSprite, dark, 10, new Vector2(0.2f, -0.33f), new Vector2(0.18f, 0.34f));
+
+        var spider = Mode("Spider");
+        Part(spider, "Body", squareSprite, dark, 10, new Vector2(0f, 0.1f), new Vector2(0.84f, 0.56f));
+        Part(spider, "Fill", squareSprite, main, 11, new Vector2(0f, 0.1f), new Vector2(0.68f, 0.4f));
+        for (int i = 0; i < 4; i++)
+            Part(spider, $"Leg{i}", squareSprite, dark, 10, new Vector2(-0.36f + i * 0.24f, -0.3f), new Vector2(0.1f, 0.4f));
+
+        var swing = Mode("Swing");
+        Part(swing, "Body", circleSprite, dark, 10, Vector2.zero, Vector2.one * 0.9f);
+        Part(swing, "Fill", circleSprite, main, 11, Vector2.zero, Vector2.one * 0.72f);
+        Part(swing, "WingTop", triangleSprite, dark, 10, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.3f));
+        Part(swing, "WingBottom", triangleSprite, dark, 10, new Vector2(0f, -0.5f), new Vector2(0.5f, 0.3f), 180f);
+
+        // GameMode 순서와 같아야 합니다.
+        visual.modeVisuals = new[] { cube, ship, ball, wave, ufo, robot, spider, swing };
+        for (int i = 1; i < visual.modeVisuals.Length; i++) visual.modeVisuals[i].SetActive(false);
+        return visual;
     }
 
     static InGameUI BuildInGameCanvas(GameManager game)
@@ -528,25 +637,6 @@ public static class CoreLoopSetup
         string parent = Path.GetDirectoryName(path).Replace('\\', '/');
         EnsureFolder(parent);
         AssetDatabase.CreateFolder(parent, Path.GetFileName(path));
-    }
-
-    /// <summary>
-    /// Solid를 위에서만 막는 단방향 발판으로 만듭니다.
-    /// 옆면/아래로 부딪힌 플레이어는 막히지 않고 파고들어 BlockHitbox 판정으로 사망합니다.
-    /// </summary>
-    public static void AddOneWayEffector(GameObject go)
-    {
-        var col = go.GetComponent<BoxCollider2D>();
-        col.usedByEffector = true;
-        var effector = go.GetComponent<PlatformEffector2D>();
-        if (effector == null) effector = go.AddComponent<PlatformEffector2D>();
-        effector.useColliderMask = false;
-        effector.useOneWay = true;
-        effector.useOneWayGrouping = true; // 이어 붙은 블록을 한 덩어리로 취급
-        effector.surfaceArc = 160f;        // 정확히 옆(수평)에서 오는 접촉은 제외
-        effector.rotationalOffset = 0f;
-        effector.useSideFriction = false;
-        effector.useSideBounce = false;
     }
 
     static GameObject SavePrefab(GameObject go, string path)

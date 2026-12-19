@@ -56,6 +56,7 @@ public static class LevelBuilder
         var go = Object.Instantiate(entry.prefab, parent);
         go.name = entry.prefab.name;
         Apply(catalog, placed, go.transform);
+        LevelObject.Ensure(go).group = placed.group;
         return go;
     }
 
@@ -97,6 +98,8 @@ public static class LevelBuilder
         for (int i = root.childCount - 1; i >= 0; i--)
         {
             var child = root.GetChild(i).gameObject;
+            // Destroy는 프레임 끝에 지우므로, 같은 프레임에 판정을 만들 때 섞이지 않게 먼저 끕니다.
+            child.SetActive(false);
             if (Application.isPlaying) Object.Destroy(child);
             else Object.DestroyImmediate(child);
         }

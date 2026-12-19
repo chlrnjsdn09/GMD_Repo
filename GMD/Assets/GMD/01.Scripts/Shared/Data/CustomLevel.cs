@@ -4,12 +4,14 @@ using UnityEngine;
 
 /// <summary>
 /// 커스텀 레벨 1개 = JSON 파일 1개. JsonUtility로 그대로 저장됩니다.
+/// 버전 2: scrollSpeed(칸/초) 대신 시작 배속(startSpeed)과 오브젝트 그룹 번호(group)를 저장합니다.
+/// 버전 1 파일은 LevelStorage가 읽을 때 1배속으로 바꿉니다.
 /// </summary>
 [Serializable]
 public class CustomLevel
 {
-    public const int CurrentFormatVersion = 1;
-    public const float DefaultScrollSpeed = 10.4f;
+    public const int CurrentFormatVersion = 2;
+    public const SpeedType DefaultStartSpeed = SpeedType.Normal;
 
     public int formatVersion = CurrentFormatVersion;
     /// <summary>Guid로 만든 고유 문자열. 파일 이름과 최고 기록 키로도 씁니다.</summary>
@@ -17,10 +19,17 @@ public class CustomLevel
     public string name = "New Level";
     /// <summary>BgmCatalog의 번호. 범위를 벗어나면 음악 없음.</summary>
     public int bgmIndex;
-    public float scrollSpeed = DefaultScrollSpeed;
+    /// <summary>시작 배속 (SpeedType 정수: 0 = 0.5배속, 1 = 1배속, 2~4 = 2~4배속)</summary>
+    public int startSpeed = (int)DefaultStartSpeed;
     /// <summary>마지막 저장 시각 (UTC, ISO 8601)</summary>
     public string updatedAt;
     public List<PlacedObject> objects = new List<PlacedObject>();
+
+    public SpeedType StartSpeed
+    {
+        get { return (SpeedType)Mathf.Clamp(startSpeed, (int)SpeedType.Half, (int)SpeedType.Quadruple); }
+        set { startSpeed = (int)value; }
+    }
 
     public DateTime UpdatedAtUtc
     {
@@ -55,6 +64,11 @@ public class PlacedObject
     public int y;
     /// <summary>회전 각도 0~359, 반시계 방향</summary>
     public int rot;
+    /// <summary>
+    /// 그룹 번호 (0 = 없음). 일반 오브젝트는 토글 오브로 켜고 끌 그룹,
+    /// 토글 오브는 켜고 끌 대상 그룹, 텔레포트 입구와 출구는 서로를 잇는 번호입니다.
+    /// </summary>
+    public int group;
 
     public PlacedObject() { }
 
@@ -88,6 +102,6 @@ public class PlacedObject
 
     public bool SameAs(PlacedObject other)
     {
-        return other != null && other.id == id && other.x == x && other.y == y && other.rot == rot;
+        return other != null && other.id == id && other.x == x && other.y == y && other.rot == rot && other.group == group;
     }
 }

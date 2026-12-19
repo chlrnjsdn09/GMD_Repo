@@ -26,7 +26,6 @@ public class GameManager : MonoBehaviour
     [Header("Scene References")]
     public Transform playerSpawner;
     public PlayerMovement player;
-    public PlayerHitbox playerHitbox;
     public CameraFollow cameraFollow;
     public BgmPlayer bgm;
     public InGameUI ui;
@@ -55,18 +54,19 @@ public class GameManager : MonoBehaviour
 
     float startX;
     float finishX;
+    SpeedType startSpeed = SpeedType.Normal;
     AudioClip bgmClip;
     Coroutine respawnRoutine;
 
     void OnEnable()
     {
-        if (playerHitbox) playerHitbox.Died += OnPlayerDied;
+        if (player) player.Died += OnPlayerDied;
         HitboxDisplay.Active = true;
     }
 
     void OnDisable()
     {
-        if (playerHitbox) playerHitbox.Died -= OnPlayerDied;
+        if (player) player.Died -= OnPlayerDied;
         HitboxDisplay.Active = false;
     }
 
@@ -115,7 +115,8 @@ public class GameManager : MonoBehaviour
             Route = GameSession.Route;
             CurrentCustomLevel = GameSession.CustomLevel;
             finishX = LevelBuilder.Build(CurrentCustomLevel, objectCatalog, levelRoot);
-            player.moveSpeed = CurrentCustomLevel.scrollSpeed;
+            startSpeed = CurrentCustomLevel.StartSpeed;
+            player.SetWorld(SimWorldBuilder.Build(levelRoot));
             bgmClip = bgmCatalog != null ? bgmCatalog.GetClip(CurrentCustomLevel.bgmIndex) : null;
             ui.SetLevelName(Route == PlayRoute.EditorTest ? $"{CurrentCustomLevel.name} (Test)" : CurrentCustomLevel.name);
             ui.SetExitLabel(Route == PlayRoute.EditorTest ? "Editor" : "Level Info");
@@ -131,11 +132,16 @@ public class GameManager : MonoBehaviour
         {
             // 테스트용으로 LevelRoot에 놓아 둔 오브젝트는 지우고 선택된 레벨로 교체
             for (int i = levelRoot.childCount - 1; i >= 0; i--)
+            {
+                // Destroy는 프레임 끝에 지우므로 판정을 만들기 전에 먼저 끕니다.
+                levelRoot.GetChild(i).gameObject.SetActive(false);
                 Destroy(levelRoot.GetChild(i).gameObject);
+            }
             Instantiate(CurrentLevel.levelPrefab, levelRoot);
         }
 
-        if (CurrentLevel != null) player.moveSpeed = CurrentLevel.scrollSpeed;
+        startSpeed = CurrentLevel != null ? CurrentLevel.startSpeed : SpeedType.Normal;
+        player.SetWorld(SimWorldBuilder.Build(levelRoot));
         bgmClip = CurrentLevel != null ? CurrentLevel.bgm : null;
         ui.SetLevelName(CurrentLevel != null ? CurrentLevel.levelName : "Test Level");
 
@@ -151,8 +157,7 @@ public class GameManager : MonoBehaviour
         Time.timeScale = 1f;
 
         Attempt++;
-        player.ResetTo(playerSpawner.position);
-        playerHitbox.Armed = true;
+        player.ResetTo(playerSpawner.position, startSpeed);
         cameraFollow.Snap();
         if (bgm) bgm.PlayFromStart(bgmClip);
 
@@ -183,7 +188,6 @@ public class GameManager : MonoBehaviour
     void Clear()
     {
         State = GameState.Cleared;
-        playerHitbox.Armed = false;
         player.Stop();
         if (bgm) bgm.FadeOut(1f);
         SaveBestProgress(1f);

@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LevelData
   levelName: First Steps
   bgm: {fileID: 0}
-  scrollSpeed: 10.4
+  startSpeed: 1
   levelPrefab: {fileID: 1730614739381192801, guid: 6e16349fbfc464b49a8d518fe74fec0e, type: 3}

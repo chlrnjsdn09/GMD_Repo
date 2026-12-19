@@ -109,7 +109,7 @@ public static class LevelStorage
             id = NewId(),
             name = NextDefaultName(),
             bgmIndex = 0,
-            scrollSpeed = CustomLevel.DefaultScrollSpeed,
+            StartSpeed = CustomLevel.DefaultStartSpeed,
         };
         Save(level);
         return level;
@@ -135,19 +135,8 @@ public static class LevelStorage
     {
         try
         {
-            var level = JsonUtility.FromJson<CustomLevel>(File.ReadAllText(path));
-            if (level == null || string.IsNullOrEmpty(level.id))
-            {
-                Debug.LogWarning($"[LevelStorage] 레벨 형식이 아니라 건너뜁니다: {path}");
-                return null;
-            }
-            if (level.formatVersion > CustomLevel.CurrentFormatVersion)
-            {
-                Debug.LogWarning($"[LevelStorage] 더 새로운 형식(v{level.formatVersion})이라 건너뜁니다: {path}");
-                return null;
-            }
-            if (level.objects == null) level.objects = new List<PlacedObject>();
-            if (level.scrollSpeed <= 0f) level.scrollSpeed = CustomLevel.DefaultScrollSpeed;
+            var level = FromJson(File.ReadAllText(path));
+            if (level == null) Debug.LogWarning($"[LevelStorage] 레벨 형식이 아니거나 더 새로운 형식이라 건너뜁니다: {path}");
             return level;
         }
         catch (Exception e)
@@ -155,5 +144,26 @@ public static class LevelStorage
             Debug.LogWarning($"[LevelStorage] 읽을 수 없는 파일이라 건너뜁니다: {path} ({e.Message})");
             return null;
         }
+    }
+
+    /// <summary>
+    /// JSON 한 개를 읽어 현재 형식으로 바꿉니다. 레벨이 아니거나 지원하지 않는 새 형식이면 null.
+    /// 버전 1 → 2: scrollSpeed(칸/초)는 버리고 1배속으로, 그룹은 모두 0.
+    /// </summary>
+    public static CustomLevel FromJson(string json)
+    {
+        var level = JsonUtility.FromJson<CustomLevel>(json);
+        if (level == null || string.IsNullOrEmpty(level.id)) return null;
+        if (level.formatVersion > CustomLevel.CurrentFormatVersion) return null;
+        if (level.objects == null) level.objects = new List<PlacedObject>();
+
+        if (level.formatVersion < 2)
+        {
+            level.StartSpeed = SpeedType.Normal;
+            foreach (var o in level.objects) o.group = 0;
+            level.formatVersion = 2;
+        }
+        level.StartSpeed = level.StartSpeed; // 범위를 벗어난 값은 가까운 배속으로
+        return level;
     }
 }

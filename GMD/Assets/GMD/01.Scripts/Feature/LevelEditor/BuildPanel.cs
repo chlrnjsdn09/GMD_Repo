@@ -16,6 +16,8 @@ public class BuildPanel : MonoBehaviour
 
     [Header("Objects")]
     public Transform objectRow;
+    [Tooltip("버튼이 많을 때 가로 스크롤 (없어도 됨). 카테고리를 바꾸면 맨 앞으로")]
+    public ScrollRect objectScroll;
     [Tooltip("자식 \"Icon\"(Image)을 가진 버튼 원본. 비활성 상태로 둠")]
     public Button objectTemplate;
 
@@ -69,7 +71,12 @@ public class BuildPanel : MonoBehaviour
                 button.gameObject.SetActive(true);
                 EditorUIStyle.SetLabel(button, category != null ? category.name : $"Category {id}");
                 int captured = id;
-                button.onClick.AddListener(() => { lastCategoryId = captured; Refresh(); });
+                button.onClick.AddListener(() =>
+                {
+                    lastCategoryId = captured;
+                    Refresh();
+                    if (objectScroll) objectScroll.horizontalNormalizedPosition = 0f;
+                });
                 categoryButtons.Add((button, id));
             }
             if (!usedCategories.Contains(lastCategoryId))

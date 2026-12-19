@@ -1,15 +1,15 @@
 using UnityEngine;
 
 /// <summary>
-/// 레벨 1개 = 에셋 1개. 이름, BGM, 진행 속도, 맵 프리팹을 담습니다.
+/// 레벨 1개 = 에셋 1개. 이름, BGM, 시작 배속, 맵 프리팹을 담습니다.
 /// </summary>
 [CreateAssetMenu(menuName = "GMD/Level Data", fileName = "LevelData")]
 public class LevelData : ScriptableObject
 {
     public string levelName = "New Level";
     public AudioClip bgm;
-    [Tooltip("플레이어가 초당 이동하는 칸 수")]
-    [Min(1f)] public float scrollSpeed = 10.4f;
+    [Tooltip("시작 배속. 가로 속도는 PhysicsTable의 속도 포탈 수치를 따릅니다.")]
+    public SpeedType startSpeed = SpeedType.Normal;
     [Tooltip("Block/Spike/FinishLine 배치를 묶은 프리팹. LevelRoot 아래에 생성됩니다.")]
     public GameObject levelPrefab;
 

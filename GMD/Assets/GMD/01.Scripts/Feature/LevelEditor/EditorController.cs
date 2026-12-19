@@ -164,7 +164,39 @@ public class EditorController : MonoBehaviour
             if (catalog.Get(o.id) == null) continue;
             instances[o] = LevelBuilder.Spawn(catalog, o, objectsRoot);
             grid.Add(o);
+            RefreshGroupLabel(o);
         }
+    }
+
+    /// <summary>그룹 번호가 있는 오브젝트 위에 작은 숫자를 띄웁니다 (텔레포트 짝, 토글 대상 확인용).</summary>
+    void RefreshGroupLabel(PlacedObject o)
+    {
+        var go = GetInstance(o);
+        if (go == null) return;
+        var existing = go.transform.Find("GroupLabel");
+        if (o.group <= 0)
+        {
+            if (existing != null) Destroy(existing.gameObject);
+            return;
+        }
+        TMPro.TextMeshPro label;
+        if (existing == null)
+        {
+            var labelGo = new GameObject("GroupLabel");
+            labelGo.transform.SetParent(go.transform, false);
+            label = labelGo.AddComponent<TMPro.TextMeshPro>();
+            label.fontSize = 3f;
+            label.alignment = TMPro.TextAlignmentOptions.Center;
+            label.color = Color.white;
+            label.outlineWidth = 0.25f;
+            label.outlineColor = Color.black;
+            label.rectTransform.sizeDelta = new Vector2(1f, 0.5f);
+            label.GetComponent<MeshRenderer>().sortingOrder = 70;
+        }
+        else label = existing.GetComponent<TMPro.TextMeshPro>();
+        label.text = o.group.ToString();
+        label.transform.position = go.transform.position + new Vector3(0.28f, 0.3f, 0f);
+        label.transform.rotation = Quaternion.identity;
     }
 
     public GameObject GetInstance(PlacedObject o)
@@ -201,6 +233,7 @@ public class EditorController : MonoBehaviour
         {
             instances[o] = LevelBuilder.Spawn(catalog, o, objectsRoot);
             grid.Add(o);
+            RefreshGroupLabel(o);
         }
         if (selection.Selected == o) selection.RefreshHighlight();
         MarkChanged();
@@ -230,8 +263,29 @@ public class EditorController : MonoBehaviour
         grid.Reindex(o, oldCell);
         var go = GetInstance(o);
         if (go != null) LevelBuilder.Apply(catalog, o, go.transform);
+        RefreshGroupLabel(o);
         MarkChanged();
     }
+
+    public const int MaxGroup = 99;
+
+    public void SetGroupRaw(PlacedObject o, int group)
+    {
+        group = Mathf.Clamp(group, 0, MaxGroup);
+        if (o.group == group) return;
+        o.group = group;
+        var go = GetInstance(o);
+        if (go != null) LevelObject.Ensure(go).group = group;
+        RefreshGroupLabel(o);
+        MarkChanged();
+    }
+
+    /// <summary>선택한 오브젝트의 그룹 번호를 바꿉니다 (실행 취소 1번).</summary>
+    public void ChangeSelectedGroup(int delta) => EditOnce(() =>
+    {
+        var o = selection.Selected;
+        SetGroupRaw(o, o.group + delta);
+    });
 
     void MarkChanged()
     {

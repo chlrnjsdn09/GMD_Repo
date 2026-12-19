@@ -22,6 +22,11 @@ public class TransformPanel : MonoBehaviour
     public Button resetRotationButton;
     public Button snapButton;
 
+    [Tooltip("그룹 번호: 토글 오브 대상, 텔레포트 입구/출구 짝")]
+    public Button groupMinusButton;
+    public Button groupPlusButton;
+    public TMP_Text groupText;
+
     public TMP_Text infoText;
     [Tooltip("선택이 있을 때만 누를 수 있는 버튼 묶음")]
     public CanvasGroup controls;
@@ -48,6 +53,8 @@ public class TransformPanel : MonoBehaviour
         if (rotateRightButton) rotateRightButton.onClick.AddListener(() => editor.EditOnce(() => editor.RotateSelectedBy(-editor.RotateStep)));
         if (resetRotationButton) resetRotationButton.onClick.AddListener(editor.ResetRotation);
         if (snapButton) snapButton.onClick.AddListener(editor.SnapSelected);
+        if (groupMinusButton) groupMinusButton.onClick.AddListener(() => editor.ChangeSelectedGroup(-1));
+        if (groupPlusButton) groupPlusButton.onClick.AddListener(() => editor.ChangeSelectedGroup(1));
     }
 
     void BindHold(HoldButton button, int dx, int dy)
@@ -90,6 +97,10 @@ public class TransformPanel : MonoBehaviour
         bool canRotate = has && editor.CanRotateSelected;
         foreach (var b in new[] { rotateLeftButton, rotateRightButton, resetRotationButton })
             if (b) b.interactable = canRotate;
+
+        if (groupText) groupText.text = has && selected.group > 0 ? $"Group {selected.group}" : "Group -";
+        if (groupMinusButton) groupMinusButton.interactable = has && selected.group > 0;
+        if (groupPlusButton) groupPlusButton.interactable = has && selected.group < EditorController.MaxGroup;
 
         if (infoText)
         {

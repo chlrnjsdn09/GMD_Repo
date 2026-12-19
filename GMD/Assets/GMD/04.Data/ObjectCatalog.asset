@@ -19,6 +19,21 @@ MonoBehaviour:
   - id: 2
     name: Hazards
     icon: {fileID: 0}
+  - id: 3
+    name: Modes
+    icon: {fileID: 0}
+  - id: 4
+    name: Speed
+    icon: {fileID: 0}
+  - id: 5
+    name: Portals
+    icon: {fileID: 0}
+  - id: 6
+    name: Orbs
+    icon: {fileID: 0}
+  - id: 7
+    name: Pads
+    icon: {fileID: 0}
   objects:
   - id: 1
     name: Block
@@ -31,6 +46,286 @@ MonoBehaviour:
     name: Spike
     categoryId: 2
     prefab: {fileID: 3963369277349895420, guid: 46c18070e2a0a2047b9eccdf97e4766b, type: 3}
+    icon: {fileID: 0}
+    canRotate: 1
+    selectSize: {x: 1, y: 1}
+  - id: 16
+    name: Cube
+    categoryId: 3
+    prefab: {fileID: 2227323813419703649, guid: b841bea4db256f14d86b0576686798a2, type: 3}
+    icon: {fileID: 0}
+    canRotate: 1
+    selectSize: {x: 1, y: 3}
+  - id: 17
+    name: Ship
+    categoryId: 3
+    prefab: {fileID: 5938080742505570167, guid: 4342bffe71fe88d4fb1c885d5bc1aa0d, type: 3}
+    icon: {fileID: 0}
+    canRotate: 1
+    selectSize: {x: 1, y: 3}
+  - id: 18
+    name: Ball
+    categoryId: 3
+    prefab: {fileID: 7655919678652360853, guid: 0392744e6015240469e0934f91272eb0, type: 3}
+    icon: {fileID: 0}
+    canRotate: 1
+    selectSize: {x: 1, y: 3}
+  - id: 20
+    name: UFO
+    categoryId: 3
+    prefab: {fileID: 6560022241446670823, guid: 59daa35f6ff53da42a1ec6cbdf9db55d, type: 3}
+    icon: {fileID: 0}
+    canRotate: 1
+    selectSize: {x: 1, y: 3}
+  - id: 19
+    name: Wave
+    categoryId: 3
+    prefab: {fileID: 2822657561349800088, guid: 2d1590f907e9881479cf4c7ecc9f7379, type: 3}
+    icon: {fileID: 0}
+    canRotate: 1
+    selectSize: {x: 1, y: 3}
+  - id: 21
+    name: Robot
+    categoryId: 3
+    prefab: {fileID: 1255038297366700329, guid: 0ac3a9b2e9493ee4886f73bb9cb7197c, type: 3}
+    icon: {fileID: 0}
+    canRotate: 1
+    selectSize: {x: 1, y: 3}
+  - id: 29
+    name: Spider
+    categoryId: 3
+    prefab: {fileID: 8293234045189546388, guid: 8a0fb564dac6c8040b68d83530311f07, type: 3}
+    icon: {fileID: 0}
+    canRotate: 1
+    selectSize: {x: 1, y: 3}
+  - id: 30
+    name: Swing
+    categoryId: 3
+    prefab: {fileID: 3821982247021556237, guid: 88df383f1f7312648b72642e08f1d4f1, type: 3}
+    icon: {fileID: 0}
+    canRotate: 1
+    selectSize: {x: 1, y: 3}
+  - id: 11
+    name: 0.5x
+    categoryId: 4
+    prefab: {fileID: 6744233512943764780, guid: 0f75d145d28311c4bb4102cca1131c3a, type: 3}
+    icon: {fileID: 0}
+    canRotate: 0
+    selectSize: {x: 1, y: 2}
+  - id: 12
+    name: 1x
+    categoryId: 4
+    prefab: {fileID: 8094674752916561093, guid: b6139ae6405af974a9297770e4d40ea0, type: 3}
+    icon: {fileID: 0}
+    canRotate: 0
+    selectSize: {x: 1, y: 2}
+  - id: 13
+    name: 2x
+    categoryId: 4
+    prefab: {fileID: 380819469269264457, guid: 96eea836403ba494dbaafbcfc73f64d9, type: 3}
+    icon: {fileID: 0}
+    canRotate: 0
+    selectSize: {x: 1, y: 2}
+  - id: 14
+    name: 3x
+    categoryId: 4
+    prefab: {fileID: 7848203365141699805, guid: 030c466080148b9408ab6b8b215bedbf, type: 3}
+    icon: {fileID: 0}
+    canRotate: 0
+    selectSize: {x: 1, y: 2}
+  - id: 15
+    name: 4x
+    categoryId: 4
+    prefab: {fileID: 8133563317288396586, guid: 34f91ba223230a4419dec9e9d4f1be28, type: 3}
+    icon: {fileID: 0}
+    canRotate: 0
+    selectSize: {x: 1, y: 2}
+  - id: 9
+    name: Grav Down
+    categoryId: 5
+    prefab: {fileID: 9170641468510609307, guid: e612cc6ee09574b4fa8238013b5dc433, type: 3}
+    icon: {fileID: 0}
+    canRotate: 1
+    selectSize: {x: 1, y: 3}
+  - id: 10
+    name: Grav Up
+    categoryId: 5
+    prefab: {fileID: 7067942607967256260, guid: c294c9d15911c5048accaa86ed9c4e28, type: 3}
+    icon: {fileID: 0}
+    canRotate: 1
+    selectSize: {x: 1, y: 3}
+  - id: 24
+    name: Grav Flip
+    categoryId: 5
+    prefab: {fileID: 5789944923173503264, guid: b84db32f956f3004e8216f296ca4f543, type: 3}
+    icon: {fileID: 0}
+    canRotate: 1
+    selectSize: {x: 1, y: 3}
+  - id: 22
+    name: Mini
+    categoryId: 5
+    prefab: {fileID: 6463225023895130051, guid: 23f149980871d9245b63c24773813504, type: 3}
+    icon: {fileID: 0}
+    canRotate: 1
+    selectSize: {x: 1, y: 3}
+  - id: 23
+    name: Big
+    categoryId: 5
+    prefab: {fileID: 14692814951637251, guid: 310d412fdd65715488126af8a6d6dcfc, type: 3}
+    icon: {fileID: 0}
+    canRotate: 1
+    selectSize: {x: 1, y: 3}
+  - id: 35
+    name: Mirror On
+    categoryId: 5
+    prefab: {fileID: 7114766761580437790, guid: 639c5fc8f4b97ca4bb60568b78798298, type: 3}
+    icon: {fileID: 0}
+    canRotate: 1
+    selectSize: {x: 1, y: 3}
+  - id: 36
+    name: Mirror Off
+    categoryId: 5
+    prefab: {fileID: 3812175221533769631, guid: b29e07394e8b4c44bb921f2ecd45d6e9, type: 3}
+    icon: {fileID: 0}
+    canRotate: 1
+    selectSize: {x: 1, y: 3}
+  - id: 37
+    name: Dual On
+    categoryId: 5
+    prefab: {fileID: 7164201680309292699, guid: 8212d4b3e79cfbd49a8d11adc70e0977, type: 3}
+    icon: {fileID: 0}
+    canRotate: 1
+    selectSize: {x: 1, y: 3}
+  - id: 38
+    name: Dual Off
+    categoryId: 5
+    prefab: {fileID: 8533562660326525356, guid: 29708664b93e6fa41999326b982911db, type: 3}
+    icon: {fileID: 0}
+    canRotate: 1
+    selectSize: {x: 1, y: 3}
+  - id: 39
+    name: Tele In
+    categoryId: 5
+    prefab: {fileID: 8587999388587105029, guid: a90ed46a1ecf7be41bb84eb03b42edd9, type: 3}
+    icon: {fileID: 0}
+    canRotate: 1
+    selectSize: {x: 1, y: 3}
+  - id: 40
+    name: Tele Out
+    categoryId: 5
+    prefab: {fileID: 3387383682510388737, guid: 03a1686149e33454e964528ee617e13f, type: 3}
+    icon: {fileID: 0}
+    canRotate: 1
+    selectSize: {x: 1, y: 3}
+  - id: 6
+    name: Yellow
+    categoryId: 6
+    prefab: {fileID: 5132794571717498823, guid: 89bed629534a77e44b70f58054ec5960, type: 3}
+    icon: {fileID: 0}
+    canRotate: 0
+    selectSize: {x: 1, y: 1}
+  - id: 7
+    name: Pink
+    categoryId: 6
+    prefab: {fileID: 6288381641431623289, guid: 262cc9b45b347af46b6b6633589721a3, type: 3}
+    icon: {fileID: 0}
+    canRotate: 0
+    selectSize: {x: 1, y: 1}
+  - id: 26
+    name: Red
+    categoryId: 6
+    prefab: {fileID: 1899012392353896983, guid: 66b56770c04c682439df851a06c2f6ca, type: 3}
+    icon: {fileID: 0}
+    canRotate: 0
+    selectSize: {x: 1, y: 1}
+  - id: 8
+    name: Blue
+    categoryId: 6
+    prefab: {fileID: 1275763759021657639, guid: 3869ce92fde741649960b2ef14406687, type: 3}
+    icon: {fileID: 0}
+    canRotate: 0
+    selectSize: {x: 1, y: 1}
+  - id: 27
+    name: Green
+    categoryId: 6
+    prefab: {fileID: 5076737130542553230, guid: 1ac8812efcde66b4f9ca446f840d200a, type: 3}
+    icon: {fileID: 0}
+    canRotate: 0
+    selectSize: {x: 1, y: 1}
+  - id: 28
+    name: Black
+    categoryId: 6
+    prefab: {fileID: 6438116760776000178, guid: b044b2efc482f2648a077fcd80c39f25, type: 3}
+    icon: {fileID: 0}
+    canRotate: 0
+    selectSize: {x: 1, y: 1}
+  - id: 31
+    name: Dash
+    categoryId: 6
+    prefab: {fileID: 2935839901181157968, guid: 03fb185c4e33689489236719b1120ca1, type: 3}
+    icon: {fileID: 0}
+    canRotate: 1
+    selectSize: {x: 1, y: 1}
+  - id: 32
+    name: Dash Pink
+    categoryId: 6
+    prefab: {fileID: 5888376793672979723, guid: 7baa7c25002ade54493b48721ffd8595, type: 3}
+    icon: {fileID: 0}
+    canRotate: 1
+    selectSize: {x: 1, y: 1}
+  - id: 33
+    name: Spider
+    categoryId: 6
+    prefab: {fileID: 5031067647216220660, guid: 580b24b227257d54b8cab3c40a68d288, type: 3}
+    icon: {fileID: 0}
+    canRotate: 0
+    selectSize: {x: 1, y: 1}
+  - id: 41
+    name: Toggle
+    categoryId: 6
+    prefab: {fileID: 8357392640680510509, guid: 8bf9cc567553db64bb633159e1dc014c, type: 3}
+    icon: {fileID: 0}
+    canRotate: 0
+    selectSize: {x: 1, y: 1}
+  - id: 42
+    name: Teleport
+    categoryId: 6
+    prefab: {fileID: 8533987064194945805, guid: 635575681f69cb942b981b38fa42a71f, type: 3}
+    icon: {fileID: 0}
+    canRotate: 0
+    selectSize: {x: 1, y: 1}
+  - id: 3
+    name: Yellow
+    categoryId: 7
+    prefab: {fileID: 6535585890038578670, guid: 13bbab0997f8c7b468aacf45ed25fa69, type: 3}
+    icon: {fileID: 0}
+    canRotate: 1
+    selectSize: {x: 1, y: 1}
+  - id: 4
+    name: Pink
+    categoryId: 7
+    prefab: {fileID: 7872141636766468162, guid: 52825fba09e228e44a21c677fe8341ae, type: 3}
+    icon: {fileID: 0}
+    canRotate: 1
+    selectSize: {x: 1, y: 1}
+  - id: 25
+    name: Red
+    categoryId: 7
+    prefab: {fileID: 8482260442111042451, guid: cd0d11abfbb13614c84f49adfab78b93, type: 3}
+    icon: {fileID: 0}
+    canRotate: 1
+    selectSize: {x: 1, y: 1}
+  - id: 5
+    name: Blue
+    categoryId: 7
+    prefab: {fileID: 1581083970311879121, guid: 53476b0cb20bc4341805bc228e9f3d43, type: 3}
+    icon: {fileID: 0}
+    canRotate: 1
+    selectSize: {x: 1, y: 1}
+  - id: 34
+    name: Spider
+    categoryId: 7
+    prefab: {fileID: 3030036932305674715, guid: 220ab2fb92b9efb45bfb7848c9d32dc6, type: 3}
     icon: {fileID: 0}
     canRotate: 1
     selectSize: {x: 1, y: 1}

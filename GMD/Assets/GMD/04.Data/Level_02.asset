@@ -14,5 +14,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::LevelData
   levelName: Spike Run
   bgm: {fileID: 0}
-  scrollSpeed: 11.5
+  startSpeed: 1
   levelPrefab: {fileID: 2300829259897467900, guid: aa34bb4e50480c044beb4ae463e4c928, type: 3}
