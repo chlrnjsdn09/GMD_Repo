@@ -420,3 +420,4 @@ MonoBehaviour:
   type: 207
   hitbox: {fileID: 5159406908710794573}
   group: 0
+  freeFly: 0

@@ -26,6 +26,8 @@ public class TransformPanel : MonoBehaviour
     public Button groupMinusButton;
     public Button groupPlusButton;
     public TMP_Text groupText;
+    [Tooltip("쉽, UFO, 웨이브, 스윙 포탈의 천장·바닥 경계 켜기/끄기")]
+    public Button borderButton;
 
     public TMP_Text infoText;
     [Tooltip("선택이 있을 때만 누를 수 있는 버튼 묶음")]
@@ -55,6 +57,7 @@ public class TransformPanel : MonoBehaviour
         if (snapButton) snapButton.onClick.AddListener(editor.SnapSelected);
         if (groupMinusButton) groupMinusButton.onClick.AddListener(() => editor.ChangeSelectedGroup(-1));
         if (groupPlusButton) groupPlusButton.onClick.AddListener(() => editor.ChangeSelectedGroup(1));
+        if (borderButton) borderButton.onClick.AddListener(editor.ToggleSelectedFreeFly);
     }
 
     void BindHold(HoldButton button, int dx, int dy)
@@ -101,6 +104,12 @@ public class TransformPanel : MonoBehaviour
         if (groupText) groupText.text = has && selected.group > 0 ? $"Group {selected.group}" : "Group -";
         if (groupMinusButton) groupMinusButton.interactable = has && selected.group > 0;
         if (groupPlusButton) groupPlusButton.interactable = has && selected.group < EditorController.MaxGroup;
+        if (borderButton)
+        {
+            bool canBorder = has && editor.CanToggleFreeFly(selected);
+            borderButton.interactable = canBorder;
+            EditorUIStyle.SetLabel(borderButton, !canBorder ? "Border -" : selected.freeFly ? "Border OFF" : "Border ON");
+        }
 
         if (infoText)
         {

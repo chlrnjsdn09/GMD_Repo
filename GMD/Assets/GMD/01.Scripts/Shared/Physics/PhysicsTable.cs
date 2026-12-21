@@ -133,6 +133,10 @@ public class PhysicsTable : ScriptableObject
     [Header("포탈")]
     [Tooltip("중력 포탈로 중력이 바뀔 때 화면 기준 y속도에 곱하는 값. 자료에 없어 임시값")]
     public float gravityPortalVelocityScale = 0.5f;
+    [Tooltip("쉽, UFO, 웨이브, 스윙 포탈이 만드는 바닥~천장 경계 높이 (블록). 자료에 없어 임시값 (화면 세로 10칸과 같음)")]
+    public float flyingBorderHeight = 10f;
+    [Tooltip("경계 바닥의 최저 높이 (레벨 바닥 윗면)")]
+    public float flyingBorderMinBottom = 0f;
 
     [Header("사망 높이 (블록)")]
     public float killBelowY = -15f;

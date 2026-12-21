@@ -56,7 +56,9 @@ public static class LevelBuilder
         var go = Object.Instantiate(entry.prefab, parent);
         go.name = entry.prefab.name;
         Apply(catalog, placed, go.transform);
-        LevelObject.Ensure(go).group = placed.group;
+        var lo = LevelObject.Ensure(go);
+        lo.group = placed.group;
+        lo.freeFly = placed.freeFly;
         return go;
     }
 

@@ -510,6 +510,107 @@ public class PlayerSimTests
         Assert.AreEqual(5.5f, sim.Position.y, 0.05f);
     }
 
+    // ───────── 비행 모드 경계 ─────────
+
+    static SimObject AddPortal(SimWorld world, InteractableType type, float x, float y, bool freeFly = false)
+    {
+        var o = world.AddInteractable(type, new Obb(new Vector2(x, y), new Vector2(0.8f, 2.6f), 0f), 0f);
+        o.freeFly = freeFly;
+        return o;
+    }
+
+    [Test]
+    public void ShipPortal_MakesBorder_HoldStopsAtCeiling()
+    {
+        var world = GroundWorld();
+        AddPortal(world, InteractableType.PortalShip, 3f, 1.5f);
+        var sim = OnGround(world);
+        for (int i = 0; i < 240 * 4; i++) sim.Step(sim.Position.x > 3f);
+        Assert.IsTrue(sim.HasBorder);
+        Assert.AreEqual(0f, sim.BorderBottom, 1e-4f, "바닥 근처 포탈은 레벨 바닥이 경계 바닥");
+        Assert.AreEqual(10f, sim.BorderTop, 1e-4f);
+        Assert.IsFalse(sim.Dead);
+        Assert.IsTrue(sim.OnCeiling, "천장 경계에 막혀야 합니다");
+        Assert.AreEqual(10f - 0.5f, sim.Position.y, 1e-3f);
+    }
+
+    [Test]
+    public void BallPortal_MakesBorder_FlipLandsOnCeiling()
+    {
+        var world = GroundWorld();
+        AddPortal(world, InteractableType.PortalBall, 3f, 1.5f);
+        var sim = OnGround(world);
+        for (int i = 0; i < 40; i++) sim.Step(false);
+        Assert.AreEqual(GameMode.Ball, sim.Mode);
+        Assert.IsTrue(sim.HasBorder);
+        sim.Step(true);
+        for (int i = 0; i < 240 * 2; i++) sim.Step(false);
+        Assert.IsFalse(sim.Dead);
+        Assert.IsTrue(sim.Grounded, "뒤집힌 볼은 천장 경계에 붙어 굴러야 합니다");
+        Assert.AreEqual(10f - 0.5f, sim.Position.y, 1e-3f);
+    }
+
+    [Test]
+    public void SpiderPortal_MakesBorder_TeleportsToCeiling()
+    {
+        var world = GroundWorld();
+        AddPortal(world, InteractableType.PortalSpider, 3f, 1.5f);
+        var sim = OnGround(world);
+        for (int i = 0; i < 40; i++) sim.Step(false);
+        Assert.AreEqual(GameMode.Spider, sim.Mode);
+        Assert.IsTrue(sim.HasBorder);
+        sim.Step(true);
+        Assert.IsTrue(sim.Grounded, "천장 경계로 순간이동");
+        Assert.AreEqual(10f - 0.5f, sim.Position.y, 1e-3f);
+    }
+
+    [Test]
+    public void FreeFlyPortal_HasNoBorder()
+    {
+        var world = GroundWorld();
+        AddPortal(world, InteractableType.PortalShip, 3f, 1.5f, true);
+        var sim = OnGround(world);
+        for (int i = 0; i < 240 * 4; i++) sim.Step(sim.Position.x > 3f);
+        Assert.IsFalse(sim.HasBorder);
+        Assert.Greater(sim.Position.y, 10f);
+    }
+
+    [Test]
+    public void HighPortal_BorderFloorCatchesFall_CubePortalClears()
+    {
+        var world = GroundWorld();
+        AddPortal(world, InteractableType.PortalUfo, 1f, 20.3f);
+        AddPortal(world, InteractableType.PortalCube, 30f, 15.5f);
+        var sim = InAir(20.3f, world: world);
+        for (int i = 0; i < 400 && sim.Position.x < 20f; i++) sim.Step(false);
+        Assert.IsTrue(sim.HasBorder);
+        Assert.AreEqual(15f, sim.BorderBottom, 1e-4f, "round(20.3 - 5) = 15");
+        Assert.AreEqual(25f, sim.BorderTop, 1e-4f);
+        Assert.IsTrue(sim.Grounded, "경계 바닥에 착지");
+        Assert.AreEqual(15.5f, sim.Position.y, 1e-3f);
+
+        for (int i = 0; i < 400 && sim.Position.x < 31f; i++) sim.Step(false);
+        Assert.AreEqual(GameMode.Cube, sim.Mode);
+        Assert.IsFalse(sim.HasBorder, "비행이 아닌 모드 포탈은 경계를 없앰");
+        for (int i = 0; i < 240; i++) sim.Step(false);
+        Assert.IsTrue(sim.Grounded);
+        Assert.AreEqual(0.5f, sim.Position.y, 1e-3f, "경계가 사라져 진짜 바닥까지 떨어짐");
+        Assert.IsFalse(sim.Dead);
+    }
+
+    [Test]
+    public void LevelFile_KeepsFreeFly_AndOldFilesDefaultToBorder()
+    {
+        var level = LevelStorage.CreateNew();
+        level.objects.Add(new PlacedObject(17, 10, 6, 0) { freeFly = true });
+        var loaded = LevelStorage.FromJson(JsonUtility.ToJson(level));
+        Assert.IsTrue(loaded.objects[0].freeFly);
+        Assert.IsTrue(loaded.objects[0].SameAs(level.objects[0]));
+
+        const string noField = "{\"formatVersion\":2,\"id\":\"x\",\"name\":\"n\",\"startSpeed\":1,\"objects\":[{\"id\":17,\"x\":10,\"y\":6,\"rot\":0,\"group\":0}]}";
+        Assert.IsFalse(LevelStorage.FromJson(noField).objects[0].freeFly);
+    }
+
     [Test]
     public void TeleportOrb_NeedsPress_ThenMovesToLinkedExit()
     {

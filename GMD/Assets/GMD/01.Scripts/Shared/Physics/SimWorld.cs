@@ -20,6 +20,8 @@ public class SimObject
     public int group;
     /// <summary>토글 오브가 켜고 끌 그룹, 텔레포트 입구와 출구를 잇는 번호. 0이면 없음</summary>
     public int link;
+    /// <summary>모드 포탈의 경계 끄기(자유 비행) 옵션: true면 천장·바닥 경계를 만들지 않습니다.</summary>
+    public bool freeFly;
     /// <summary>화면 오브젝트 (없어도 됨)</summary>
     public GameObject view;
 

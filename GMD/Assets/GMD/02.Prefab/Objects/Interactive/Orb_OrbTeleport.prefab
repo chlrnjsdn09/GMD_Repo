@@ -602,3 +602,4 @@ MonoBehaviour:
   type: 210
   hitbox: {fileID: 5540889668447106105}
   group: 0
+  freeFly: 0

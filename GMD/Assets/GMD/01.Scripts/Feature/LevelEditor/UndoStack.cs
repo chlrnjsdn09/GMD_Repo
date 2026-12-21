@@ -84,9 +84,10 @@ public class TransformCommand : IEditorCommand
     public struct State
     {
         public int x, y, rot, group;
+        public bool freeFly;
 
-        public static State Of(PlacedObject o) => new State { x = o.x, y = o.y, rot = o.rot, group = o.group };
-        public bool Equals(State other) => x == other.x && y == other.y && rot == other.rot && group == other.group;
+        public static State Of(PlacedObject o) => new State { x = o.x, y = o.y, rot = o.rot, group = o.group, freeFly = o.freeFly };
+        public bool Equals(State other) => x == other.x && y == other.y && rot == other.rot && group == other.group && freeFly == other.freeFly;
     }
 
     readonly PlacedObject target;
@@ -107,5 +108,6 @@ public class TransformCommand : IEditorCommand
     {
         editor.SetTransformRaw(target, s.x, s.y, s.rot);
         editor.SetGroupRaw(target, s.group);
+        editor.SetFreeFlyRaw(target, s.freeFly);
     }
 }

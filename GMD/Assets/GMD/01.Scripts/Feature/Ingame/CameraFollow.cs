@@ -21,8 +21,13 @@ public class CameraFollow : MonoBehaviour
     public float ySmoothTime = 0.15f;
     [Tooltip("미러 전환에 걸리는 시간 (초)")]
     public float mirrorTime = 0.35f;
+    [Tooltip("비행 모드 경계가 있을 때 경계 위아래로 더 보여 줄 여백 (블록)")]
+    public float borderMargin = 0.5f;
+    [Tooltip("경계에 맞춰 화면 크기가 바뀌는 속도 (orthographicSize/초)")]
+    public float zoomSpeed = 4f;
 
     float targetY;
+    float defaultSize;
     float yVelocity;
     float mirror = 1f;   // 1 = 보통, -1 = 좌우 반전
     Camera cam;
@@ -30,6 +35,7 @@ public class CameraFollow : MonoBehaviour
     void Awake()
     {
         cam = GetComponent<Camera>();
+        defaultSize = cam.orthographicSize;
     }
 
     Vector2 Focus => player != null ? player.CameraFocus : (Vector2)target.position;
@@ -43,6 +49,18 @@ public class CameraFollow : MonoBehaviour
         if (focus.y > targetY + upperMargin) targetY = focus.y - upperMargin;
         else if (focus.y < targetY - lowerMargin) targetY = focus.y + lowerMargin;
         targetY = Mathf.Max(minY, targetY);
+        // 비행 모드 경계가 있으면 경계 가운데에 고정
+        var sim = player != null ? player.Sim : null;
+        if (sim != null && sim.HasBorder) targetY = (sim.BorderBottom + sim.BorderTop) / 2f;
+        // 경계 전체와 바깥 여백이 보이도록 필요하면 화면을 넓힘
+        float wantSize = sim != null && sim.HasBorder
+            ? Mathf.Max(defaultSize, (sim.BorderTop - sim.BorderBottom) / 2f + borderMargin)
+            : defaultSize;
+        if (!Mathf.Approximately(cam.orthographicSize, wantSize))
+        {
+            cam.orthographicSize = Mathf.MoveTowards(cam.orthographicSize, wantSize, zoomSpeed * Time.deltaTime);
+            if (!Mathf.Approximately(mirror, 1f)) ApplyMirror();
+        }
 
         p.x = focus.x + xOffset;
         p.y = Mathf.SmoothDamp(p.y, targetY, ref yVelocity, ySmoothTime);
@@ -63,6 +81,8 @@ public class CameraFollow : MonoBehaviour
         Vector2 focus = Focus;
         targetY = Mathf.Max(minY, focus.y);
         yVelocity = 0f;
+        if (cam == null) cam = GetComponent<Camera>();
+        cam.orthographicSize = defaultSize;
         transform.position = new Vector3(focus.x + xOffset, targetY, transform.position.z);
         mirror = 1f;
         ApplyMirror();

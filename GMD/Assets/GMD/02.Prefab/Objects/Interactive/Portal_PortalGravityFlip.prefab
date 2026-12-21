@@ -419,6 +419,7 @@ MonoBehaviour:
   type: 321
   hitbox: {fileID: 8849362663935893054}
   group: 0
+  freeFly: 0
 --- !u!1 &7475354834114446973
 GameObject:
   m_ObjectHideFlags: 0

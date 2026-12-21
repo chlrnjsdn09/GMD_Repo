@@ -654,6 +654,9 @@ public static class LevelEditorSetup
         ui.groupText = CreateCornerText(panel, "GroupTxt", "Group -", new Vector2(454f, -85f), new Vector2(90f, 24f), 15);
         ui.groupText.alignment = TextAlignmentOptions.Center;
         ui.groupPlusButton = CornerButton(panel, "GroupPlusBtn", "+", new Vector2(548f, -82f), new Vector2(30f, 26f), 16);
+
+        // 쉽, UFO, 웨이브, 스윙 포탈: 천장·바닥 경계 켜기/끄기
+        ui.borderButton = CornerButton(panel, "BorderBtn", "Border -", new Vector2(584f, -82f), new Vector2(86f, 26f), 13);
         return ui;
     }
 
@@ -793,6 +796,7 @@ public static class LevelEditorSetup
         Put(18, 142, 1);
         Put(20, 154, 1);
         Put(19, 166, 1);
+        level.objects[level.objects.Count - 1].freeFly = true;   // 웨이브는 자유 비행 (경계 없음) 예시
         Put(21, 178, 1);
         Put(30, 190, 1);
         Put(16, 202, 1);

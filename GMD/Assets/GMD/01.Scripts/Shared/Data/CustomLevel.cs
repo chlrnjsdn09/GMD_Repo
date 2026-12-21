@@ -69,6 +69,11 @@ public class PlacedObject
     /// 토글 오브는 켜고 끌 대상 그룹, 텔레포트 입구와 출구는 서로를 잇는 번호입니다.
     /// </summary>
     public int group;
+    /// <summary>
+    /// 쉽, UFO, 웨이브, 스윙 포탈의 자유 비행 옵션. false(기본)면 포탈 높이를 중심으로 천장·바닥 경계가 생기고,
+    /// true면 경계 없이 자유롭게 납니다. 다른 오브젝트에는 쓰지 않습니다. (이 값이 없는 예전 파일은 false = 경계 있음)
+    /// </summary>
+    public bool freeFly;
 
     public PlacedObject() { }
 
@@ -102,6 +107,6 @@ public class PlacedObject
 
     public bool SameAs(PlacedObject other)
     {
-        return other != null && other.id == id && other.x == x && other.y == y && other.rot == rot && other.group == group;
+        return other != null && other.id == id && other.x == x && other.y == y && other.rot == rot && other.group == group && other.freeFly == freeFly;
     }
 }

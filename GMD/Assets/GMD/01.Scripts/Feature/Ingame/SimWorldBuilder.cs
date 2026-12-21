@@ -32,8 +32,9 @@ public static class SimWorldBuilder
                                   || lo.type == InteractableType.OrbTeleport
                                   || lo.type == InteractableType.PortalTeleportIn
                                   || lo.type == InteractableType.PortalTeleportOut;
-                world.AddInteractable(lo.type, shape, AngleOf(lo.transform),
+                var added = world.AddInteractable(lo.type, shape, AngleOf(lo.transform),
                     controller ? 0 : lo.group, controller ? lo.group : 0, view);
+                added.freeFly = lo.freeFly;
                 continue;
             }
 

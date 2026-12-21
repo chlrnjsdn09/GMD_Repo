@@ -59,6 +59,14 @@ public class PlayerSim
     /// <summary>듀얼 포탈 상태. 두 번째 플레이어는 PlayerMovement가 만듭니다.</summary>
     public bool DualActive;
 
+    /// <summary>
+    /// 비행 모드 경계: 쉽, 볼, UFO, 웨이브, 스파이더, 스윙 포탈을 지나면 포탈 높이를 중심으로 바닥(BorderBottom)과
+    /// 천장(BorderTop)이 생깁니다. 블록처럼 막지만 닿아도 죽지 않습니다. 자유 비행 포탈이나 다른 모드 포탈에서 사라집니다.
+    /// </summary>
+    public bool HasBorder { get; private set; }
+    public float BorderBottom { get; private set; }
+    public float BorderTop { get; private set; }
+
     public int TickCount { get; private set; }
     /// <summary>이번 틱에 순간이동함 (화면 보간 생략용)</summary>
     public bool TeleportedThisTick { get; private set; }
@@ -137,6 +145,7 @@ public class PlayerSim
         robotRising = false;
         ignoreTerminal = false;
         dashing = false;
+        HasBorder = false;
         used.Clear();
         SetModeImmediate(mode);
     }
@@ -149,6 +158,7 @@ public class PlayerSim
         other.Vel = Vel;
         other.Mirrored = Mirrored;
         other.DualActive = true;
+        other.CopyBorderFrom(this);
         foreach (int i in used) other.used.Add(i);
         other.prevHeld = prevHeld;
         return other;
@@ -296,6 +306,7 @@ public class PlayerSim
             float best = float.MaxValue;
             foreach (var o in solids)
                 if (o.bounds.yMin >= top - Eps && o.bounds.yMin < best) { best = o.bounds.yMin; found = true; }
+            if (HasBorder && BorderTop >= top - Eps && BorderTop < best) { best = BorderTop; found = true; }
             if (found) Position.y = best - half;
         }
         else
@@ -304,6 +315,7 @@ public class PlayerSim
             float best = float.MinValue;
             foreach (var o in solids)
                 if (o.bounds.yMax <= bottom + Eps && o.bounds.yMax > best) { best = o.bounds.yMax; found = true; }
+            if (HasBorder && BorderBottom <= bottom + Eps && BorderBottom > best) { best = BorderBottom; found = true; }
             if (found) Position.y = best + half;
         }
 
@@ -361,7 +373,13 @@ public class PlayerSim
     {
         GameMode mode;
         SpeedType speed;
-        if (InteractableTypes.TryGetMode(o.type, out mode)) { SetMode(mode); return; }
+        if (InteractableTypes.TryGetMode(o.type, out mode))
+        {
+            SetMode(mode);
+            if (IsBorderMode(mode) && !o.freeFly) SetBorderAround(o.shape.center.y);
+            else ClearBorder();
+            return;
+        }
         if (InteractableTypes.TryGetSpeed(o.type, out speed)) { Speed = speed; return; }
 
         switch (o.type)
@@ -606,10 +624,41 @@ public class PlayerSim
         }
     }
 
-    /// <summary>위에서 내려오며 닿는 블록 윗면 중 가장 높은 것</summary>
+    // ───────── 비행 모드 경계 ─────────
+
+    /// <summary>경계를 만드는 모드 (쉽, 볼, UFO, 웨이브, 스파이더, 스윙)</summary>
+    public static bool IsBorderMode(GameMode mode)
+    {
+        return mode == GameMode.Ship || mode == GameMode.Ball || mode == GameMode.Ufo
+            || mode == GameMode.Wave || mode == GameMode.Spider || mode == GameMode.Swing;
+    }
+
+    /// <summary>
+    /// 포탈 중심 높이를 가운데로 하는 경계를 만듭니다. 바닥은 정수 칸에 맞추고 레벨 바닥보다 내려가지 않습니다.
+    /// </summary>
+    public void SetBorderAround(float centerY)
+    {
+        float height = Table.flyingBorderHeight;
+        BorderBottom = Mathf.Max(Table.flyingBorderMinBottom, Mathf.Round(centerY - height / 2f));
+        BorderTop = BorderBottom + height;
+        HasBorder = true;
+    }
+
+    public void ClearBorder() => HasBorder = false;
+
+    /// <summary>듀얼: 다른 플레이어와 같은 경계를 씁니다.</summary>
+    public void CopyBorderFrom(PlayerSim other)
+    {
+        HasBorder = other.HasBorder;
+        BorderBottom = other.BorderBottom;
+        BorderTop = other.BorderTop;
+    }
+
+    /// <summary>위에서 내려오며 닿는 블록 윗면 중 가장 높은 것 (경계 바닥 포함)</summary>
     bool FindTop(float xMin, float xMax, float oldBottom, float newBottom, out float surface)
     {
         surface = float.MinValue;
+        if (HasBorder && BorderBottom <= oldBottom + Eps && BorderBottom >= newBottom - Eps) surface = BorderBottom;
         World.Query(new Aabb(xMin, newBottom - Eps, xMax, oldBottom + Eps), SimLayer.Solid, solids);
         foreach (var o in solids)
         {
@@ -619,10 +668,11 @@ public class PlayerSim
         return surface > float.MinValue;
     }
 
-    /// <summary>아래에서 올라가며 닿는 블록 아랫면 중 가장 낮은 것</summary>
+    /// <summary>아래에서 올라가며 닿는 블록 아랫면 중 가장 낮은 것 (경계 천장 포함)</summary>
     bool FindBottom(float xMin, float xMax, float oldTop, float newTop, out float surface)
     {
         surface = float.MaxValue;
+        if (HasBorder && BorderTop >= oldTop - Eps && BorderTop <= newTop + Eps) surface = BorderTop;
         World.Query(new Aabb(xMin, oldTop - Eps, xMax, newTop + Eps), SimLayer.Solid, solids);
         foreach (var o in solids)
         {

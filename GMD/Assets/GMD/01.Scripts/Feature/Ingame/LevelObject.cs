@@ -13,6 +13,15 @@ public class LevelObject : MonoBehaviour
     public BoxCollider2D hitbox;
     [Tooltip("저장 파일의 그룹 번호 (LevelBuilder가 넣음)")]
     public int group;
+    [Tooltip("쉽, UFO, 웨이브, 스윙 포탈: 켜면 천장·바닥 경계를 만들지 않음 (저장 파일의 freeFly)")]
+    public bool freeFly;
+
+    /// <summary>천장·바닥 경계 옵션을 쓰는 포탈인지 (쉽·볼·UFO·웨이브·스파이더·스윙 포탈)</summary>
+    public static bool HasBorderOption(InteractableType type)
+    {
+        GameMode mode;
+        return InteractableTypes.TryGetMode(type, out mode) && PlayerSim.IsBorderMode(mode);
+    }
 
     public static LevelObject Ensure(GameObject go)
     {

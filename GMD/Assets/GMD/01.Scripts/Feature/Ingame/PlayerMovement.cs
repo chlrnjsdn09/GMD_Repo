@@ -51,6 +51,7 @@ public class PlayerMovement : MonoBehaviour
     Transform dualView;
     PlayerVisual dualVisual;
     PlayerHitbox dualHitbox;
+    FlyBorderView borderView;
     static bool timestepWarned;
 
     void Awake()
@@ -63,6 +64,7 @@ public class PlayerMovement : MonoBehaviour
         if (table == null) table = PhysicsTable.CreateDefault();
         Sim = new PlayerSim(table, new SimWorld());
         if (visual == null && spriteRoot != null) visual = spriteRoot.GetComponent<PlayerVisual>();
+        borderView = FlyBorderView.Create(this);
 
         if (Mathf.Abs(Time.fixedDeltaTime - PlayerSim.TickDt) > 1e-6f)
         {
@@ -88,6 +90,7 @@ public class PlayerMovement : MonoBehaviour
     {
         jumpAction.Dispose();
         RemoveDual();
+        if (borderView != null) Destroy(borderView.gameObject);
     }
 
     /// <summary>레벨이 만들어진 뒤 GameManager가 판정 월드를 넘겨줍니다.</summary>
@@ -165,11 +168,13 @@ public class PlayerMovement : MonoBehaviour
     {
         public GameMode mode;
         public SpeedType speed;
-        public bool mini, mirrored, dual;
+        public bool mini, mirrored, dual, border;
+        public float borderBottom;
 
         public static SharedState Of(PlayerSim s) => new SharedState
         {
             mode = s.Mode, speed = s.Speed, mini = s.Mini, mirrored = s.Mirrored, dual = s.DualActive,
+            border = s.HasBorder, borderBottom = s.BorderBottom,
         };
     }
 
@@ -198,6 +203,9 @@ public class PlayerMovement : MonoBehaviour
         if (from.Mini != before.mini && to.Mini == toBefore.mini) to.SetMini(from.Mini);
         if (from.Mirrored != before.mirrored && to.Mirrored == toBefore.mirrored) to.Mirrored = from.Mirrored;
         if (from.DualActive != before.dual && to.DualActive == toBefore.dual) to.DualActive = from.DualActive;
+        // 모드 포탈을 지나 경계가 바뀌었으면 다른 플레이어도 같은 경계를 씁니다.
+        if (from.Mode != before.mode || from.HasBorder != before.border || from.BorderBottom != before.borderBottom)
+            to.CopyBorderFrom(from);
     }
 
     void SpawnDual()

@@ -174,7 +174,7 @@ public class EditorController : MonoBehaviour
         var go = GetInstance(o);
         if (go == null) return;
         var existing = go.transform.Find("GroupLabel");
-        if (o.group <= 0)
+        if (o.group <= 0 && !o.freeFly)
         {
             if (existing != null) Destroy(existing.gameObject);
             return;
@@ -194,7 +194,8 @@ public class EditorController : MonoBehaviour
             label.GetComponent<MeshRenderer>().sortingOrder = 70;
         }
         else label = existing.GetComponent<TMPro.TextMeshPro>();
-        label.text = o.group.ToString();
+        // 그룹 번호, 자유 비행 포탈이면 "FREE"
+        label.text = o.group > 0 && o.freeFly ? $"{o.group} FREE" : o.group > 0 ? o.group.ToString() : "FREE";
         label.transform.position = go.transform.position + new Vector3(0.28f, 0.3f, 0f);
         label.transform.rotation = Quaternion.identity;
     }
@@ -279,6 +280,32 @@ public class EditorController : MonoBehaviour
         RefreshGroupLabel(o);
         MarkChanged();
     }
+
+    public void SetFreeFlyRaw(PlacedObject o, bool freeFly)
+    {
+        if (!CanToggleFreeFly(o)) freeFly = false;
+        if (o.freeFly == freeFly) return;
+        o.freeFly = freeFly;
+        var go = GetInstance(o);
+        if (go != null) LevelObject.Ensure(go).freeFly = freeFly;
+        RefreshGroupLabel(o);
+        MarkChanged();
+    }
+
+    /// <summary>천장·바닥 경계 옵션이 있는 오브젝트인지 (쉽, UFO, 웨이브, 스윙 포탈)</summary>
+    public bool CanToggleFreeFly(PlacedObject o)
+    {
+        var entry = o != null ? catalog.Get(o.id) : null;
+        var lo = entry != null && entry.prefab != null ? entry.prefab.GetComponent<LevelObject>() : null;
+        return lo != null && LevelObject.HasBorderOption(lo.type);
+    }
+
+    /// <summary>선택한 모드 포탈의 경계 옵션을 켜고 끕니다 (실행 취소 1번).</summary>
+    public void ToggleSelectedFreeFly() => EditOnce(() =>
+    {
+        var o = selection.Selected;
+        SetFreeFlyRaw(o, !o.freeFly);
+    });
 
     /// <summary>선택한 오브젝트의 그룹 번호를 바꿉니다 (실행 취소 1번).</summary>
     public void ChangeSelectedGroup(int delta) => EditOnce(() =>
