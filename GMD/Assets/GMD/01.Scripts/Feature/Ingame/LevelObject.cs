@@ -20,6 +20,7 @@ public class LevelObject : MonoBehaviour
     public static bool HasBorderOption(InteractableType type)
     {
         GameMode mode;
+        if (type == InteractableType.PortalDualOn) return true;
         return InteractableTypes.TryGetMode(type, out mode) && PlayerSim.IsBorderMode(mode);
     }
 

@@ -565,6 +565,31 @@ public class PlayerSimTests
     }
 
     [Test]
+    public void DualPortal_MakesBorder_EvenAsCube_AndDualOffClears()
+    {
+        var world = GroundWorld();
+        AddPortal(world, InteractableType.PortalDualOn, 3f, 1.5f);
+        AddPortal(world, InteractableType.PortalCube, 8f, 1.5f);
+        AddPortal(world, InteractableType.PortalDualOff, 14f, 1.5f);
+        var sim = OnGround(world);
+        for (int i = 0; i < 400 && sim.Position.x < 5f; i++) sim.Step(false);
+        Assert.IsTrue(sim.DualActive);
+        Assert.AreEqual(GameMode.Cube, sim.Mode);
+        Assert.IsTrue(sim.HasBorder, "듀얼 포탈은 큐브에서도 경계를 만듦");
+        Assert.AreEqual(0f, sim.BorderBottom, 1e-4f);
+        Assert.AreEqual(10f, sim.BorderTop, 1e-4f);
+        var dual = sim.CloneForDual();
+        Assert.IsTrue(dual.HasBorder, "두 번째 플레이어도 같은 경계");
+
+        for (int i = 0; i < 400 && sim.Position.x < 10f; i++) sim.Step(false);
+        Assert.IsTrue(sim.HasBorder, "듀얼 중 큐브 포탈은 경계를 지우지 않음");
+
+        for (int i = 0; i < 400 && sim.Position.x < 16f; i++) sim.Step(false);
+        Assert.IsFalse(sim.DualActive);
+        Assert.IsFalse(sim.HasBorder, "듀얼이 끝나면 큐브는 경계가 사라짐");
+    }
+
+    [Test]
     public void FreeFlyPortal_HasNoBorder()
     {
         var world = GroundWorld();

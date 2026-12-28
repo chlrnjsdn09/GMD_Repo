@@ -60,7 +60,7 @@ public class PlayerSim
     public bool DualActive;
 
     /// <summary>
-    /// 비행 모드 경계: 쉽, 볼, UFO, 웨이브, 스파이더, 스윙 포탈을 지나면 포탈 높이를 중심으로 바닥(BorderBottom)과
+    /// 비행 모드 경계: 쉽, 볼, UFO, 웨이브, 스파이더, 스윙, 듀얼 포탈을 지나면 포탈 높이를 중심으로 바닥(BorderBottom)과
     /// 천장(BorderTop)이 생깁니다. 블록처럼 막지만 닿아도 죽지 않습니다. 자유 비행 포탈이나 다른 모드 포탈에서 사라집니다.
     /// </summary>
     public bool HasBorder { get; private set; }
@@ -376,8 +376,12 @@ public class PlayerSim
         if (InteractableTypes.TryGetMode(o.type, out mode))
         {
             SetMode(mode);
-            if (IsBorderMode(mode) && !o.freeFly) SetBorderAround(o.shape.center.y);
-            else ClearBorder();
+            if (IsBorderMode(mode))
+            {
+                if (!o.freeFly) SetBorderAround(o.shape.center.y);
+                else ClearBorder();
+            }
+            else if (!DualActive) ClearBorder();   // 듀얼 중에는 큐브·로봇이 되어도 듀얼 경계를 유지
             return;
         }
         if (InteractableTypes.TryGetSpeed(o.type, out speed)) { Speed = speed; return; }
@@ -391,8 +395,16 @@ public class PlayerSim
             case InteractableType.PortalSizeNormal: SetMini(false); break;
             case InteractableType.PortalMirrorOn: Mirrored = true; break;
             case InteractableType.PortalMirrorOff: Mirrored = false; break;
-            case InteractableType.PortalDualOn: DualActive = true; break;
-            case InteractableType.PortalDualOff: DualActive = false; break;
+            case InteractableType.PortalDualOn:
+                DualActive = true;
+                // 듀얼 포탈도 모드와 상관없이 포탈 높이를 중심으로 천장·바닥 경계를 만듭니다.
+                if (!o.freeFly) SetBorderAround(o.shape.center.y);
+                break;
+            case InteractableType.PortalDualOff:
+                DualActive = false;
+                // 듀얼이 끝나면 비행 모드가 아닐 때만 경계를 없앱니다.
+                if (!IsBorderMode(Mode)) ClearBorder();
+                break;
             case InteractableType.PortalTeleportIn:
                 TeleportToExit(o);
                 break;
